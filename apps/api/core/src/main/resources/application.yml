@@ -1,0 +1,37 @@
+# All environment-specific values come from environment variables.
+# Spring Boot binds SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and
+# SPRING_DATASOURCE_PASSWORD automatically; no credentials live in this file.
+spring:
+  application:
+    name: skillcheck-core
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+skillcheck:
+  # Replica identity (core-a or core-b). Falls back to "local" when unset.
+  instance-id: ${INSTANCE_ID:}

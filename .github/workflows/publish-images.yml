@@ -1,0 +1,147 @@
+name: Publish QA images
+
+on:
+  push:
+    branches: [qa]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: publish-qa-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    name: Verify reviewed QA candidate
+    if: github.ref == 'refs/heads/qa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Require successful exact-SHA CI and reviewed promotion
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          pr=$(gh api "repos/$repo/commits/$GITHUB_SHA/pulls" | jq -r --arg sha "$GITHUB_SHA" '
+            [.[] | select(.merge_commit_sha == $sha and .merged_at != null and .base.ref == "qa" and .head.ref == "develop")
+            | select(.head.repo.full_name == .base.repo.full_name)][0].number // empty')
+          test -n "$pr"
+          author=$(gh api "repos/$repo/pulls/$pr" --jq '.user.login')
+          gh api --paginate "repos/$repo/pulls/$pr/reviews" | jq -e -s --arg author "$author" '
+            add | map(select(.user.login != $author and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED")))
+            | group_by(.user.login) | map(max_by(.id)) | any(.state == "APPROVED")
+          ' >/dev/null
+
+          wait_for_workflow() {
+            local workflow="$1" result conclusion run_id
+            for attempt in $(seq 1 60); do
+              result=$(gh api "repos/$repo/actions/workflows/$workflow/runs?branch=qa&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0] | [.id, .conclusion] | @tsv')
+              IFS=$'\t' read -r run_id conclusion <<< "$result"
+              case "$conclusion" in
+                success) printf '%s\n' "$run_id"; return 0 ;;
+                "") sleep 15 ;;
+                *) echo "$workflow concluded $conclusion" >&2; return 1 ;;
+              esac
+            done
+            echo "$workflow did not pass before the deadline" >&2
+            return 1
+          }
+
+          run=$(wait_for_workflow ci.yml)
+          gh api --paginate "repos/$repo/actions/runs/$run/jobs" | jq -e -s '
+            map(.jobs) | add | map(select(.conclusion == "success") | .name)
+            | index("Real Compose integration") != null and index("Integration readiness") != null
+          ' >/dev/null
+          wait_for_workflow repository-checks.yml >/dev/null
+
+  images:
+    name: Publish ${{ matrix.image }}
+    needs: candidate
+    runs-on: ubuntu-latest
+    environment: qa
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: skillcheck-web
+            context: .
+            dockerfile: apps/web/Dockerfile
+          - image: skillcheck-core
+            context: apps/api
+            dockerfile: apps/api/core/Dockerfile
+          - image: skillcheck-gateway
+            context: apps/api
+            dockerfile: apps/api/gateway/Dockerfile
+    env:
+      DOCKERHUB_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE }}
+      EC2_PLATFORM: ${{ vars.QA_EC2_PLATFORM }}
+      IMAGE: ${{ matrix.image }}
+      DOCKERFILE: ${{ matrix.dockerfile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate publication inputs
+        shell: bash
+        run: |
+          [[ "$DOCKERHUB_NAMESPACE" =~ ^[a-z0-9][a-z0-9_-]+$ ]]
+          [[ "$EC2_PLATFORM" = linux/amd64 || "$EC2_PLATFORM" = linux/arm64 ]]
+          test -f "$DOCKERFILE"
+      - uses: docker/setup-qemu-action@v3
+        if: vars.QA_EC2_PLATFORM == 'linux/arm64'
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        id: build
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ vars.QA_EC2_PLATFORM }}
+          push: true
+          tags: docker.io/${{ vars.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}:sha-${{ github.sha }}
+      - name: Record image digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        shell: bash
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          jq -n --arg image "docker.io/$DOCKERHUB_NAMESPACE/$IMAGE" --arg digest "$DIGEST" --arg tag "sha-$GITHUB_SHA" \
+            '{image:$image, digest:$digest, tag:$tag, reference:($image+"@"+$digest)}' > digest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.image }}
+          path: digest.json
+          if-no-files-found: error
+
+  manifest:
+    name: Deployment manifest
+    needs: images
+    runs-on: ubuntu-latest
+    environment: qa
+    env:
+      EC2_PLATFORM: ${{ vars.QA_EC2_PLATFORM }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-skillcheck-*
+          path: digests
+      - name: Generate manifest
+        shell: bash
+        run: |
+          jq -s --arg commit "$GITHUB_SHA" --arg platform "$EC2_PLATFORM" \
+            'if length == 3 then {environment:"QA", commit:$commit, platform:$platform, images:.} else error("Expected three image digests") end' \
+            digests/*/digest.json > deployment-manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qa-deployment-manifest
+          path: deployment-manifest.json
+          if-no-files-found: error

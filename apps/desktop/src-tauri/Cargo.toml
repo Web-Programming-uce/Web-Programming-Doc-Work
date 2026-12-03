@@ -1,0 +1,17 @@
+[package]
+name = "skillcheck-desktop"
+version = "0.1.0"
+description = "SkillCheck Windows desktop client"
+authors = ["SkillCheck Team"]
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+name = "skillcheck_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

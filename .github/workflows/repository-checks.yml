@@ -2,8 +2,9 @@ name: Repository checks
 
 on:
   pull_request:
+    branches: [develop, qa, main]
   push:
-    branches: [main]
+    branches: [develop, qa, main]
 
 permissions:
   contents: read

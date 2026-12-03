@@ -1,0 +1,35 @@
+server:
+  port: 8080
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: skillcheck-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 3000
+            response-timeout: 10s
+          routes:
+            - id: skillcheck-api
+              uri: ${GATEWAY_UPSTREAM_URL:http://load-balancer:8080}
+              predicates:
+                - Path=/api/v1/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+skillcheck:
+  gateway:
+    allowed-origins: "${GATEWAY_ALLOWED_ORIGINS:http://localhost:8080,http://127.0.0.1:8080,https://localhost,http://tauri.localhost,https://tauri.localhost,tauri://localhost}"

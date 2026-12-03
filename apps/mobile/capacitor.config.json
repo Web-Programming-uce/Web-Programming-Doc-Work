@@ -1,0 +1,9 @@
+{
+  "appId": "edu.uce.skillcheck.mobile",
+  "appName": "SkillCheck",
+  "webDir": "../web/dist",
+  "server": {
+    "hostname": "localhost",
+    "androidScheme": "https"
+  }
+}

@@ -4,7 +4,7 @@ Decision identifiers use four digits everywhere: `ADR-0001`, `ADR-0002`, and so 
 
 | ID | Decision | Status | File |
 | --- | --- | --- | --- |
-| ADR-0001 | Monorepo and collaboration baseline | PROPOSED | [ADR-0001](ADR-0001-proposed-architecture-and-workflow.md) |
+| ADR-0001 | Monorepo and collaboration baseline | ACCEPTED (02 Dec 2026) | [ADR-0001](ADR-0001-proposed-architecture-and-workflow.md) |
 | ADR-0002 – ADR-0011 | Reserved identifiers listed in the Master approval register | PENDING | No file yet |
 
 ## Rules

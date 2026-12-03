@@ -1,111 +1,133 @@
 # GitHub Repository & Collaboration Workflow
 
-**Project:** SkillCheck — Improvement and Discovery of Soft Skills  
-**Repository:** https://github.com/Web-Programming-uce/Web-Programming-Doc-Work  
-**Status:** Proposed process, pending team adoption and GitHub configuration.  
-**Scope:** Shared team ownership; applies to all contributors and development agents.  
+**Project:** SkillCheck — Improvement and Discovery of Soft Skills
+**Repository:** https://github.com/Web-Programming-uce/Web-Programming-Doc-Work
+**Status:** Mandatory three-branch team working agreement (02 December 2026)
+**Scope:** Shared team ownership; applies to all contributors and development agents.
 
 ## 1. Source of truth and traceability
 
-- **Confluence Master Specification:** project requirements, business rules, architecture baseline and approved decisions. https://uce-group-webprogramming.atlassian.net/wiki/spaces/WPS/pages/295265
+- **Confluence Master Specification:** requirements, business rules, architecture baseline and approved decisions. https://uce-group-webprogramming.atlassian.net/wiki/spaces/WPS/pages/295265
 - **Jira:** one issue per planned unit of work, assignee, review status, sprint, evidence and acceptance criteria. https://uce-group-webprogramming.atlassian.net/jira/software/projects/WP
-- **GitHub:** the real version-controlled source of code, documentation snapshots, CI configuration and PR discussions.
-- Link every PR to an appropriate Jira key and link merged implementation evidence in Jira. Do not duplicate Jira's backlog as separate GitHub issues unless the team explicitly decides otherwise.
-- Architectural or business-rule changes need a recorded decision (ADR) and a coordinated update of the Master Specification; neither agents nor individual contributors may silently redefine the product.
+- **GitHub:** version-controlled code, CI configuration, documentation snapshots and PR discussions.
+- Link every PR to its Jira key and link merged evidence back to Jira.
+- Architectural or business-rule changes need an ADR and a coordinated Master Specification update.
 
-## 2. GitHub Flow for a small team
+## 2. Three-branch workflow
 
-**Proposal:** Use short-lived branches and code review rather than maintaining long-lived `develop`, `qa` and `prod` branches. QA and PROD are separate environments and evidence gates, not necessarily branch names. The proposal awaits team ratification and is recorded as `ADR-0001`.
+```text
+issue branch -> develop -> qa -> main
+```
 
-1. Start from a synchronized `main` and read the relevant Jira issue and Master Specification.
-2. Create a short-lived branch named `feat/WP-XX-feature`, `fix/WP-XX-bug`, `docs/WP-XX-topic`, `test/WP-XX-topic` or `chore/WP-XX-topic`.
-3. Make the smallest change that meets the issue's acceptance criteria, with tests and docs.
-4. Commit with Conventional Commits, e.g. `feat(WP-42): add challenge list endpoint` or `docs(WP-21): clarify data stores`.
-5. Open a PR into `main` using the included template. Include a linked Jira issue, scope, test evidence and security/contract impact.
-6. Obtain one review from a different contributor in the affected area. Resolve comments and pass configured CI checks.
-7. Squash-merge after approval. Delete the branch, update Jira with the merged PR, and synchronize linked Confluence/ADR pages when required.
+| Branch | Purpose | Accepts |
+| --- | --- | --- |
+| `develop` | Daily integration | Reviewed issue PRs from short-lived Jira branches; applicable build/unit checks |
+| `qa` | Integration testing/validation | Reviewed promotion PRs from `develop` only; functional/integration/platform evidence |
+| `main` | Production | Release PRs from `qa` only after QA acceptance and explicit instructor approval |
 
-**No direct pushes to main after the initial bootstrap.** Never force-push shared branches, commit credentials, or bypass review to meet a deadline.
+1. Fetch current `origin/develop` and create `feat/WP-XX-topic`, `fix/WP-XX-topic`, `docs/WP-XX-topic`, `test/WP-XX-topic` or `chore/WP-XX-topic`.
+2. Make the smallest change that meets the Jira acceptance criteria, with tests and docs.
+3. Commit with Conventional Commits, e.g. `feat(WP-42): add challenge API`.
+4. Open an issue PR **targeting `develop`** with Jira link, commands, observed results, evidence and limitations.
+5. Obtain one review from a different contributor; pass applicable CI and resolve conversations; merge to `develop`.
+6. Promote `develop` → `qa` through a reviewed PR. Validate the exact candidate with functional, integration, security and platform evidence.
+7. Promote `qa` → `main` through a release PR only after documented QA acceptance and explicit instructor approval of that candidate. Revalidate after any post-approval change.
+
+**Prohibited:** direct pushes, force pushes or deletion of `develop`, `qa` and `main`; individual PRs to `qa` or `main`; squashing long-lived promotion PRs; merging without the required gate. `main` remains the default branch unless the repository administrator explicitly changes it.
+
+**SDD / ODD (R23):** *Spec-Driven Development* means the specification and acceptance criteria define the change and its tests. *Organic Driven Development* means feedback from real runs, reviews and demonstrations drives iterative adjustment. Neither authorizes fabricated evidence; instructor acceptance is still pending.
 
 ## 3. Roles and review ownership
 
 | Area | Expected review responsibility |
 | --- | --- |
-| Product Owner / UI/UX | User flows, access rights, Free vs. Premium demo, scoring rules, UX acceptance |
+| Product Owner / UI/UX | User flows, access rights, Free vs Premium demo, scoring rules, UX acceptance |
 | Architect | System boundaries, APIs, major technology changes, security design impacts |
 | Backend | Java/Spring Boot, persistence, authentication enforcement and third-party APIs |
 | Front-end | React microfrontends, shared UI, microphone and platform packaging |
 | Scrum / QA | Jira traceability, release evidence, acceptance checks, CI status |
 
-These are **review areas**, not new Jira assignments. Assign actual reviewers using the team's GitHub usernames after membership is verified. Do not add guessed usernames to `CODEOWNERS`.
+These are **review areas**, not new Jira assignments. Use verified GitHub usernames; do not invent reviewers.
 
 ## 4. Branch protection and merge controls
 
-After the initial commit, the repository's administrator should configure **Settings → Rules → Rulesets** (or Branch protection) for `main`:
+Repository rulesets verified on 02 December 2026 (re-check before claiming enforcement):
 
-- Require pull requests before merging and at least **one** approving review, ideally by someone other than the PR author.
-- Require all applicable status checks, including `Repository checks` from the initial workflow.
-- Require conversations to be resolved; disallow force-push and branch deletion.
-- Restrict broad bypass permissions and ensure collaborators have only the access they need.
-- Enable squash merge if that option is available and accepted by the team.
+- `2 PR for main` targets the default branch: 2 approvals, no deletion, no force-push (verified 02 December 2026).
+- `PR Aproval` targets all branches: 1 approval, no deletion, no force-push (verified 02 December 2026).
+- `develop` and `qa` consequently require one approval; `main` requires two technical approvals.
+- The rulesets do **not** currently require CI status checks, conversation resolution or signed commits. Administrators should add the required workflows as status-check rules; until then reviewers must verify CI manually.
+- The instructor-specific production approval is a **release policy gate**, not encoded in the current rulesets. The administrator must either encode it or maintain a documented release hold.
 
-Rules are **recommendations until configured**. They cannot be enforced from Markdown alone.
+Rules are active, but an absent check rule still permits a merge with failing CI if reviewers do not verify it. Do not bypass a missing gate; report it to the Scrum Master.
 
 ## 5. CI/CD and QA/PROD evidence
 
-### Initial documentation baseline
+### Repository checks
 
-The supplied `.github/workflows/repository-checks.yml` runs `scripts/check_repository.py` on pull requests and pushes to `main`. It verifies that required documentation and module descriptions exist and are nonempty. This is **not** a production build or a completed test suite.
+`.github/workflows/repository-checks.yml` runs `scripts/check_repository.py` on pull requests and pushes to `develop`, `qa` and `main`. It validates documentation, folder baseline and Markdown encoding. It is **not** an application build or test suite.
 
-### Development gates (future implementation)
+### Application CI
 
-- Frontend: TypeScript typecheck, lint, unit and component/functional tests.
-- Backend: `mvn -B verify` using Java 21, unit tests, integration/API contract tests, and vulnerability analysis.
-- End-to-end: Playwright through the challenge/record/result flow against QA services and safe test data.
-- Load: documented workloads, p95 latency and bottleneck evidence without paid inference or real payment charges.
-- Security: secrets scanning, OWASP-aligned tests, authorization and RAG isolation checks.
-- Containerized builds: Docker image build and versioned publication to Docker Hub **only when configured and authorized**.
-- Deployment: GitHub Environments named QA and PROD with separate secrets and approvals; publish evidence for each without claiming production HA from free-tier infrastructure.
+`.github/workflows/ci.yml` runs independent, conditional jobs:
 
-Ensure any mandatory checks are configured only after those jobs exist; otherwise every PR could remain blocked indefinitely.
+- **Web:** React/TypeScript install, lint, typecheck, tests and build — runs when `apps/web/package.json` exists.
+- **Java:** Java 21/Maven `verify` — runs when `apps/api/pom.xml` or `apps/api/core/pom.xml` exists.
+- **Desktop:** Tauri check and Windows executable build on `windows-latest` — runs when `apps/desktop/src-tauri/Cargo.toml` exists.
+- **Compose smoke:** Docker Compose startup and `tests/smoke/smoke_gateway.py` on `ubuntu-latest` — runs when a Compose file is present.
+
+Missing modules are reported in the job summary as **pending**, not as passing application tests. Windows-specific builds never run on Linux runners.
+
+### QA and production
+
+- `develop` is the daily integration candidate.
+- `qa` requires functional, integration, security and platform evidence for the exact commit.
+- `main` requires QA acceptance plus explicit instructor approval. Deployment credentials must be scoped by environment.
+- Local load balancing or Compose is not production high-availability evidence.
+
+Use [`QA_RUNBOOK.md`](QA_RUNBOOK.md) and [`QA_EVIDENCE_TEMPLATE.md`](QA_EVIDENCE_TEMPLATE.md).
 
 ## 6. Documentation and decision changes
 
-- Update the relevant source Markdown in `docs/` along with code changes, not afterward in an unrelated task.
-- Keep the Confluence Master Specification the governing product/requirements record. Versioned repo files are snapshots and must be reconciled with Confluence through a documented PR.
-- A proposed architecture change needs an ADR with context, options, risks, status and approval. Publishing a proposed ADR does not automatically approve it.
-- Do not erase historical requirements or suggest that QA/PROD checkmarks in the teacher's original list mean tests have passed.
+- Update `docs/` in the same PR as the change.
+- Keep Confluence authoritative; the versioned Master Specification is a synchronized snapshot.
+- Architecture changes require an ADR with context, options, risks, status and approval.
+- Do not erase historical requirements or imply that QA/PROD marks mean tests passed.
 
 ## 7. Security and secrets
 
-- Commit **no** `.env` files, private keys, access tokens, user audio, transcripts, private uploaded documents, user exports or production credentials.
-- Use GitHub Actions Secrets / Environments or an approved external secrets manager after cloud accounts are established.
-- Use test-only Stripe credentials and synthetic data. Never store real payment details.
-- Limit access to user records, vector search results and documents according to roles and user ownership.
-- For public repositories, documentation and screenshots must not expose student personal information, credentials or private Confluence content unless authorized for publication.
+- Commit **no** `.env` files, private keys, tokens, user audio, transcripts, private documents or production credentials.
+- Use GitHub Actions Secrets/Environments after accounts exist; test-only Stripe credentials only.
+- Enforce user/role ownership for records, vectors and documents.
+- Public documentation and screenshots must not expose personal data or private Confluence content.
 
 ## 8. Pull request definition of done
 
 A PR is ready to merge only when:
 
 - [ ] Jira issue and acceptance criteria are linked.
-- [ ] Implementation/technical decisions align with the current Master Specification.
-- [ ] Tests/checks appropriate to this change have been executed and reported.
+- [ ] The correct target branch is used (`develop`, `qa` promotion or `main` release).
+- [ ] Implementation aligns with the current Master Specification.
+- [ ] Applicable checks were executed and reported; missing modules/tests are explicitly pending.
 - [ ] Documentation, ADR and Confluence impacts are recorded.
 - [ ] Security, access and secrets exposure were reviewed.
-- [ ] One other contributor has reviewed and approvals/checks are satisfied.
-- [ ] The merge and final evidence are linked back to Jira.
+- [ ] A different contributor reviewed and all required approvals/checks passed.
+- [ ] For `main`: QA acceptance and explicit instructor approval are linked.
 
-A document or directory being present is **not evidence that an application exists or a service runs**.
+A workflow definition or directory being present is **not evidence** that an application, test or deployment exists.
 
-## 9. Initial repository setup
+## 9. Repository setup and current state
 
-The repository was empty when reviewed on 26 November 2026. The first commit requires GitHub **write** permission in the organization. On 26 November 2026 the connected GitHub account (`ByDarwinT`) was verified with the `write` collaborator role through the GitHub API; the push itself remains the definitive confirmation.
+The repository was bootstrapped on 26 November 2026. `develop`, `qa` and `main` exist; `main` and `qa` were initialized from `63f3659`, and `develop` contains the merged foundation and repository-fix PRs.
 
-1. Download and extract `SkillCheck_Repository_Starter_v1.zip`.
-2. Clone the empty GitHub repository using an authorized account, then copy the **contents** of the extracted starter folder into the clone.
-3. Run `python scripts/check_repository.py` and confirm it succeeds.
-4. Stage the files, commit `chore(repo): bootstrap SkillCheck monorepo`, and push to `main`.
-5. Enable branch protection, invite/access-check the team, then require all future changes through issue-named PRs.
+1. Clone the repository and fetch all branches.
+2. Install Node.js 24/pnpm 12.25.1; use Java 21 for backend work.
+3. Run `pnpm install` and `pnpm check`.
+4. Use the Jira branch workflow above; never push directly to permanent branches.
+5. Administrators must verify rulesets for `develop`, `qa` and `main` and keep `main` as default unless an explicit change is decided.
 
-See `docs/workflow/REPOSITORY_BOOTSTRAP.md` for specific terminal commands.
+See [`REPOSITORY_BOOTSTRAP.md`](REPOSITORY_BOOTSTRAP.md) for initial setup history.
+
+## Sprint 2 promotion gate
+
+Require the CI `Integration readiness` result on promotion, successful repository checks, platform connectivity evidence and the approved AWS Academy EC2 QA endpoint. Missing P0 modules block acceptance. Use the digest manifest from the [QA image publication workflow](../../.github/workflows/publish-images.yml) and keep Docker Hub secrets inside the QA environment. See [WP-90 evidence](../sprint-2/integration-evidence.md) for the ruleset audit and owner follow-up.

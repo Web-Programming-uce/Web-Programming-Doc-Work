@@ -1,7 +1,10 @@
-# Backend API (planned)
+# SkillCheck API
 
-**Required stack:** Java 21, Spring Boot, Maven. This directory is reserved for the Java application and its tests; no backend code exists yet.
+The Java 21 and Spring Boot Maven reactor includes the Core service and reactive Spring Cloud Gateway. Verify both from the repository root with `mvn -B -f apps/api/pom.xml verify`.
 
-Responsibilities: REST endpoints, authorization, challenge workflow, deterministic scoring, persistence, AI orchestration, Stripe sandbox webhook validation.
+| Module | Responsibility |
+| --- | --- |
+| [Core](core/README.md) | Layered catalog API, process identity and PostgreSQL persistence with Flyway |
+| `gateway/` | WebFlux routing of `/api/v1/**`, exact-origin CORS and Actuator health |
 
-Do not introduce Node.js/Express as the primary API. API contracts and migrations must be reviewed with Front-end and Architect.
+Run `node scripts/demo.mjs backend` to start Gateway, Nginx, both Core replicas and PostgreSQL. The gateway listens locally on `http://127.0.0.1:8081`. Both Java Dockerfiles build with `apps/api` as the context. See the [infrastructure runbook](../../infra/README.md) for configuration and deployment.

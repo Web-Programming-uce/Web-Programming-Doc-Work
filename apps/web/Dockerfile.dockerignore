@@ -1,0 +1,20 @@
+# Limit the repository-root context to web build inputs.
+**
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!apps/
+!apps/desktop/
+!apps/desktop/package.json
+!apps/mobile/
+!apps/mobile/package.json
+!apps/web/
+!apps/web/package.json
+!apps/web/index.html
+!apps/web/tsconfig.json
+!apps/web/vite.config.ts
+!apps/web/src/
+!apps/web/src/**
+!infra/
+!infra/nginx/
+!infra/nginx/web.conf

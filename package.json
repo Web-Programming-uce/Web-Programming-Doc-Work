@@ -1,0 +1,27 @@
+{
+  "name": "skillcheck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SkillCheck monorepo: React clients, Spring Boot services and shared packages.",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22.0.0 <25.0.0",
+    "pnpm": ">=12.0.0"
+  },
+  "scripts": {
+    "check": "pnpm run check:repo && pnpm run check:workspace",
+    "check:repo": "python3 scripts/check_repository.py",
+    "check:workspace": "pnpm -r --if-present run check",
+    "dev": "pnpm -r --parallel --if-present run dev",
+    "build": "pnpm -r --if-present run build",
+    "lint": "pnpm -r --if-present run lint",
+    "test": "pnpm -r --if-present run test",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "demo:start": "node scripts/demo.mjs start",
+    "demo:backend": "node scripts/demo.mjs backend",
+    "demo:check": "node scripts/demo.mjs check",
+    "demo:status": "node scripts/demo.mjs status",
+    "demo:logs": "node scripts/demo.mjs logs",
+    "demo:stop": "node scripts/demo.mjs stop"
+  }
+}

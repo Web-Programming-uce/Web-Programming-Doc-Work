@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SkillCheck Desktop</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <p class="eyebrow">SkillCheck Desktop</p>
+      <h1>Native Windows shell is running</h1>
+      <p class="lead">
+        This is an explicitly labeled development placeholder inside the desktop module. It exists
+        only to verify the Tauri 2 toolchain and the native window.
+      </p>
+
+      <section class="status" aria-label="Integration status">
+        <div>
+          <span class="label">Shell</span>
+          <strong>Tauri 2 / WebView2</strong>
+        </div>
+        <div>
+          <span class="label">Identifier</span>
+          <strong>edu.uce.skillcheck</strong>
+        </div>
+        <div>
+          <span class="label">Frontend</span>
+          <strong class="pending">Shared React pending</strong>
+        </div>
+      </section>
+
+      <p class="note">
+        The shared React bundle from <code>apps/web</code> is not integrated yet. This placeholder
+        is not a second frontend application and must be replaced before desktop acceptance.
+      </p>
+    </main>
+  </body>
+</html>

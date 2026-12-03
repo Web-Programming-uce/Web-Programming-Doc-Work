@@ -1,0 +1,38 @@
+# Apply with compose.yaml and an explicit QA or PROD project name.
+x-db-credentials: &db-credentials
+  SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set the environment database name}
+  SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?Set the environment database user}
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set the environment database password}
+
+services:
+  postgres:
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set the environment database name}
+      POSTGRES_USER: ${POSTGRES_USER:?Set the environment database user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the environment database password}
+
+  core-a:
+    build: !reset null
+    image: ${CORE_IMAGE:?Load the core digest reference from the approved manifest}
+    pull_policy: always
+    environment: *db-credentials
+
+  core-b:
+    image: ${CORE_IMAGE:?Load the core digest reference from the approved manifest}
+    pull_policy: always
+    environment: *db-credentials
+
+  gateway:
+    build: !reset null
+    image: ${GATEWAY_IMAGE:?Load the gateway digest reference from the approved manifest}
+    pull_policy: always
+    ports: !reset []
+    environment:
+      GATEWAY_ALLOWED_ORIGINS: ${GATEWAY_ALLOWED_ORIGINS:?Set approved native WebView and ingress origins}
+
+  web:
+    build: !reset null
+    image: ${WEB_IMAGE:?Load the web digest reference from the approved manifest}
+    pull_policy: always
+    ports: !override
+      - "127.0.0.1:${WEB_PORT:?Set an isolated host ingress port}:80"

@@ -1,0 +1,7 @@
+packages:
+  - "apps/web"
+  - "apps/site"
+  - "apps/mobile"
+  - "apps/desktop"
+  - "packages/*"
+  - "tests"
