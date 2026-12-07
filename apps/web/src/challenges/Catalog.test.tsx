@@ -10,6 +10,8 @@ const challenge = {
   durationSeconds: 75,
 };
 
+const badChallenge = { ...challenge, durationSeconds: 91 };
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -62,7 +64,7 @@ describe("challenge catalog", () => {
   });
 
   it("rejects a response outside the Sprint 2 contract", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([{ ...challenge, durationSeconds: 91 }])));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([badChallenge])));
     render(<Catalog />);
 
     expect(await screen.findByRole("alert")).toBeTruthy();
