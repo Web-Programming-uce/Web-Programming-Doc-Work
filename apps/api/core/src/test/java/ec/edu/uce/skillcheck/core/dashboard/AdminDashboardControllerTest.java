@@ -2,6 +2,7 @@ package ec.edu.uce.skillcheck.core.dashboard;
 
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -34,6 +35,18 @@ class AdminDashboardControllerTest {
 
     @MockitoBean
     private DashboardService dashboardService;
+
+    @Test
+    void rejectsUserWithoutAdminRole() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/dashboard/summary")
+                        .with(SecurityMockMvcRequestPostProcessors.jwt()
+                                .authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.path").value("/api/v1/admin/dashboard/summary"));
+
+        verifyNoInteractions(dashboardService);
+    }
 
     @Test
     void returnsOnlyAggregates() throws Exception {

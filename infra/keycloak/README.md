@@ -2,7 +2,7 @@
 
 `infra/compose.identity.yaml` adds Keycloak, the single OIDC authority of SkillCheck (Master Specification A-06, §8.1, R05), to the local DEV stack defined in `infra/compose.yaml`.
 
-> **DEV only.** Keycloak runs with `start-dev` over plain HTTP, imports synthetic users with known passwords and uses a local database. **This overlay is not for QA or PROD.** QA/PROD identity (production mode, TLS, real secrets from a secret store, Google credentials) is pending and requires its own reviewed change.
+> **DEV only.** Keycloak runs with `start-dev` over loopback HTTP and imports synthetic users with known passwords. Its published port stays on `127.0.0.1` even when `DEV_BIND_ADDRESS` is set for other services. Use the [QA identity runbook](QA_RUNBOOK.md) for an authorized HTTPS realm.
 
 ## What the overlay adds
 
@@ -50,7 +50,7 @@ The smoke test reads `KEYCLOAK_BASE_URL` (default `http://127.0.0.1:8180`) and c
 ### Client `skillcheck-web`
 
 - Public client (no secret), Authorization Code flow with PKCE `S256`. Implicit flow and direct access grants (password grant) are disabled.
-- Redirect URIs (`/*`), web origins (exact) and post-logout redirect URIs for: `http://127.0.0.1:5173`, `http://127.0.0.1:8080`, `https://localhost` (Capacitor), `http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost` (Tauri).
+- Browser redirects, origins and post-logout redirects use `http://127.0.0.1:5173` and `http://127.0.0.1:8080`. Android and Windows have separate public clients, `skillcheck-android` and `skillcheck-windows`.
 - Token mappers:
   - `skillcheck-api-audience` (`oidc-audience-mapper`): adds `skillcheck-api` to `aud` in the access token.
   - `realm-roles` (`oidc-usermodel-realm-role-mapper`): writes realm roles to `realm_access.roles` in the access token. The default `roles` client scope is kept and writes the same claim name, so no second roles claim exists.
@@ -76,12 +76,12 @@ The browser reaches Keycloak at `127.0.0.1:8180`, so that public URL (`KC_HOSTNA
 
 Consequences:
 
-- **Always open the apps with `127.0.0.1`, not `localhost`.** The issuer, the redirect URIs and the web origins are registered with `127.0.0.1`. Login through `http://localhost:...` fails the redirect check or produces a token whose issuer does not match.
+- Open the DEV Web app at `127.0.0.1`. The issuer, redirect URIs and Web origins in the fixture use that address. A login started from `http://localhost:...` uses a different origin.
 - The backend must not use issuer discovery from `KEYCLOAK_ISSUER_URI` inside containers (that URL is unreachable there). Configure the issuer and the JWK set URI separately.
 
-### Android emulator (known limitation, pending)
+### Native issuer requirements
 
-Inside the Android emulator, `127.0.0.1` is the emulator itself. DEV mobile login needs either `adb reverse tcp:8180 tcp:8180` (keeps the `127.0.0.1` issuer and is the recommended DEV option) or the host alias `10.0.2.2`, which would produce a different issuer and redirect origin. The realm is not changed for this; mobile login against this overlay is **not yet verified**.
+Android OAuth requires a reachable HTTPS realm even in DEV. The emulator debug HTTP exception applies to the application API only. Use the platform-specific callbacks and origins in the [QA identity runbook](QA_RUNBOOK.md). Windows DEV can use the loopback HTTP issuer with its dedicated public client.
 
 ## Google sign-in (DEV, manual, not in Git)
 
@@ -109,8 +109,8 @@ VITE_OIDC_CLIENT_ID=skillcheck-web
 
 ## Known limitations
 
-- DEV only: `start-dev`, HTTP, synthetic users. No QA/PROD identity yet.
+- This overlay uses `start-dev`, loopback HTTP and synthetic users. QA and PROD require an authorized HTTPS issuer.
 - Google identity provider not configured (manual DEV steps above).
-- Android emulator issuer/loopback limitation (see above); mobile login not verified.
-- Gateway CORS for `http://127.0.0.1:5173` is not required in DEV because the Vite dev server proxies `/api/v1` same-origin to the gateway; any gateway CORS change will be handled in WP-105.
+- Android OAuth needs a reachable HTTPS realm. The loopback HTTP overlay is suitable for local Web and Windows DEV.
+- The Vite dev server proxies `/api/v1` to the gateway on the same origin. Configure the exact WebView origins for direct gateway requests from the native apps.
 - The realm is imported only when it does not exist. To re-import after editing `realm-skillcheck.json`, delete the realm in the admin console or remove the `keycloak-db-data` volume (DEV data loss).
