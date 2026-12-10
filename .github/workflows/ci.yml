@@ -72,6 +72,7 @@ jobs:
         id: target
         env:
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+          TARGET_EVENT: ${{ github.event_name }}
           QA_INGRESS_URL: ${{ vars.QA_INGRESS_URL }}
           QA_OIDC_AUTHORITY: ${{ vars.QA_OIDC_AUTHORITY }}
           QA_OIDC_CLIENT_ID: ${{ vars.QA_OIDC_CLIENT_ID }}
@@ -89,7 +90,7 @@ jobs:
           from urllib.parse import urlsplit
 
           branch = os.environ["TARGET_BRANCH"]
-          if branch in ("qa", "main"):
+          if branch in ("qa", "main") and os.environ["TARGET_EVENT"] != "pull_request":
               prefix, deployment = ("QA", "qa") if branch == "qa" else ("PROD", "production")
               authority = os.environ[f"{prefix}_OIDC_AUTHORITY"]
               clients = tuple(os.environ[f"{prefix}_{platform}OIDC_CLIENT_ID"]
