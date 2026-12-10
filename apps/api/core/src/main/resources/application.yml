@@ -16,6 +16,8 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # Opt in only while upgrading a verified V6/V7 database missing V5.
+    out-of-order: ${FLYWAY_ALLOW_OUT_OF_ORDER:false}
 
 server:
   port: 8080
@@ -44,19 +46,20 @@ springdoc:
     path: /swagger-ui.html
 
 skillcheck:
+  environment: ${SKILLCHECK_ENV:development}
   # Replica identity (core-a or core-b). Falls back to "local" when unset.
   instance-id: ${INSTANCE_ID:}
   audio:
     # Local directory of the audio storage adapter. Never exposed through the API.
     storage-path: ${AUDIO_STORAGE_PATH:/data/audio}
   attempts:
-    # Audio is deleted after this many days, or earlier when the user lowers their preference.
+    # Fallback for new uploads when there is no saved user retention preference.
     audio-retention-days: ${ATTEMPT_AUDIO_RETENTION_DAYS:7}
   security:
     # Public issuer value of the Keycloak realm. The JWK set URI must be reachable from this container.
     issuer-uri: ${KEYCLOAK_ISSUER_URI:}
     jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
-    audience: ${KEYCLOAK_AUDIENCE:skillcheck-api}
+    audience: ${KEYCLOAK_AUDIENCE:}
   websocket:
     # Comma-separated origins allowed to open /ws/attempts.
     allowed-origins: ${WEBSOCKET_ALLOWED_ORIGINS:http://127.0.0.1:5173,http://127.0.0.1:8080}

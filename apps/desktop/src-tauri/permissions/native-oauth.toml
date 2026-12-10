@@ -1,0 +1,9 @@
+[[permission]]
+identifier = "allow-native-oauth"
+description = "Allow the local main window to use the fixed SkillCheck system-browser OAuth transport."
+commands.allow = [
+  "native_oauth_prepare",
+  "native_oauth_authorize",
+  "native_oauth_cancel",
+  "native_oauth_open_logout"
+]

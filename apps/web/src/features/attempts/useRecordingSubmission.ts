@@ -11,7 +11,7 @@ export function useRecordingSubmission(challengeId: string) {
   const upload = useUploadAudio();
   const queries = useQueryClient();
   const [progress, setProgress] = useState<number | null>(null);
-  const current = useRef<{ blob: Blob; key: string; id?: string } | null>(null);
+  const current = useRef<{ challengeId: string; blob: Blob; key: string; id?: string } | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -21,8 +21,8 @@ export function useRecordingSubmission(challengeId: string) {
     const request = new AbortController();
     controller.current = request;
     try {
-      if (current.current?.blob !== recording.blob) {
-        current.current = { blob: recording.blob, key: crypto.randomUUID() };
+      if (current.current?.blob !== recording.blob || current.current.challengeId !== challengeId) {
+        current.current = { challengeId, blob: recording.blob, key: crypto.randomUUID() };
       }
       const logical = current.current;
       const id = logical.id ?? (await create.mutateAsync({

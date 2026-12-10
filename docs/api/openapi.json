@@ -44,11 +44,12 @@
         "summary": "Create a challenge",
         "description": "Administrators only.",
         "operationId": "createChallenge",
-        "security": [{ "bearerAuth": ["ADMIN"] }],
+        "security": [{ "bearerAuth": [] }],
+        "x-required-role": "ADMIN",
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/ChallengeRequest" } }
+            "application/json": { "schema": { "$ref": "#/components/schemas/ChallengeCreateRequest" } }
           }
         },
         "responses": {
@@ -62,7 +63,9 @@
             }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
-          "403": { "$ref": "#/components/responses/Forbidden" }
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" }
         }
       }
     },
@@ -78,7 +81,7 @@
           { "name": "difficulty", "in": "query", "schema": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] } },
           { "name": "objective", "in": "query", "schema": { "type": "string", "enum": ["PRESENTATION", "INTERVIEW", "GROUP"] } },
           { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } },
-          { "name": "size", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } },
           { "name": "sort", "in": "query", "schema": { "type": "string", "default": "title,asc" }, "description": "`field,asc|desc`." }
         ],
         "responses": {
@@ -114,7 +117,8 @@
         "summary": "Replace a challenge",
         "description": "Administrators only.",
         "operationId": "updateChallenge",
-        "security": [{ "bearerAuth": ["ADMIN"] }],
+        "security": [{ "bearerAuth": [] }],
+        "x-required-role": "ADMIN",
         "parameters": [{ "$ref": "#/components/parameters/ChallengeId" }],
         "requestBody": {
           "required": true,
@@ -130,6 +134,7 @@
             }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
         }
@@ -139,10 +144,12 @@
         "summary": "Logically delete a challenge",
         "description": "Administrators only. Sets `active=false`; the row is never physically removed.",
         "operationId": "deleteChallenge",
-        "security": [{ "bearerAuth": ["ADMIN"] }],
+        "security": [{ "bearerAuth": [] }],
+        "x-required-role": "ADMIN",
         "parameters": [{ "$ref": "#/components/parameters/ChallengeId" }],
         "responses": {
           "204": { "description": "Challenge deactivated." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" }
         }
@@ -154,7 +161,7 @@
         "summary": "Read the authenticated profile",
         "description": "The `sub` of the bearer token is the user identifier; `roles` come from `realm_access.roles` and `entitlement` from the user tables.",
         "operationId": "getMe",
-        "security": [{ "bearerAuth": ["USER", "ADMIN"] }],
+        "security": [{ "bearerAuth": [] }],
         "responses": {
           "200": {
             "description": "Profile, roles and entitlement.",
@@ -172,7 +179,7 @@
         "summary": "Update the authenticated profile preferences",
         "description": "`audioRetentionDays` must be between 1 and 30. The response is the full profile so the UI can refresh in one round trip.",
         "operationId": "updateMyPreferences",
-        "security": [{ "bearerAuth": ["USER", "ADMIN"] }],
+        "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -195,9 +202,9 @@
       "post": {
         "tags": ["Attempts"],
         "summary": "Create an attempt",
-        "description": "Owned by the authenticated user. The `Idempotency-Key` header makes retries safe: the same key returns the original attempt with 200 instead of 201.",
+        "description": "Owned by the authenticated user. English practice requires DEMO_PREMIUM. Challenge discovery remains public. The `Idempotency-Key` header makes retries safe: the same key returns the original attempt with 200 instead of 201.",
         "operationId": "createAttempt",
-        "security": [{ "bearerAuth": ["USER"] }],
+        "security": [{ "bearerAuth": [] }],
         "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
         "requestBody": {
           "required": true,
@@ -220,21 +227,21 @@
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
-          "404": { "$ref": "#/components/responses/NotFound" }
+          "403": { "$ref": "#/components/responses/Forbidden" }
         }
       },
       "get": {
         "tags": ["Attempts"],
         "summary": "List the attempts of the authenticated user",
-        "description": "Never returns attempts of other users.",
+        "description": "Returns a paginated summary of the caller’s own attempts. Scores and transcripts are available only in owned detail.",
         "operationId": "listAttempts",
-        "security": [{ "bearerAuth": ["USER"] }],
+        "security": [{ "bearerAuth": [] }],
         "parameters": [
-          { "name": "challengeId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "challengeId", "in": "query", "schema": { "$ref": "#/components/schemas/ChallengeSlug" } },
           { "name": "language", "in": "query", "schema": { "type": "string", "enum": ["ES", "EN"] } },
           { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/AttemptStatus" } },
           { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } },
-          { "name": "size", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 10 } }
+          { "name": "size", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } }
         ],
         "responses": {
           "200": {
@@ -243,6 +250,7 @@
               "application/json": { "schema": { "$ref": "#/components/schemas/PageOfAttemptSummaries" } }
             }
           },
+          "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" }
         }
       }
@@ -251,17 +259,19 @@
       "get": {
         "tags": ["Attempts", "Evaluation"],
         "summary": "Read one attempt with its score",
-        "description": "Reading another user's attempt returns 404 so the endpoint does not leak identifiers.",
+        "description": "Owner only, including for administrators. Another user’s attempt returns 404. A persisted score is included only in SCORED. Audio expiration removes the recording, while its evaluation record remains.",
         "operationId": "getAttempt",
-        "security": [{ "bearerAuth": ["USER"] }],
+        "security": [{ "bearerAuth": [] }],
         "parameters": [{ "$ref": "#/components/parameters/AttemptId" }],
         "responses": {
           "200": {
             "description": "Attempt and, when available, its score.",
+            "headers": { "Cache-Control": { "schema": { "type": "string", "enum": ["no-store"] } } },
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/AttemptDetail" } }
             }
           },
+          "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "404": { "$ref": "#/components/responses/NotFound" }
         }
@@ -271,9 +281,9 @@
       "put": {
         "tags": ["Attempts"],
         "summary": "Upload the audio of an attempt",
-        "description": "Owner only. Accepts webm, ogg, mp4 or wav up to 10 MB and a duration between 1 and 180 seconds. Requires the attempt to be in `CREATED`.",
+        "description": "Owner only. Accepts webm, ogg, mp4 or wav up to 10 MB and a duration between 1 and 180 seconds. A first upload requires CREATED. An accepted result can be retried safely: an existing upload returns the current status without replacing audio or restarting evaluation. English uploads require DEMO_PREMIUM.",
         "operationId": "uploadAttemptAudio",
-        "security": [{ "bearerAuth": ["USER"] }],
+        "security": [{ "bearerAuth": [] }],
         "parameters": [{ "$ref": "#/components/parameters/AttemptId" }],
         "requestBody": {
           "required": true,
@@ -292,15 +302,17 @@
         },
         "responses": {
           "202": {
-            "description": "Audio accepted for asynchronous evaluation.",
+            "description": "Audio accepted for asynchronous evaluation, or the current state of a previously accepted upload.",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/AttemptUploaded" } }
             }
           },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/NotFound" },
-          "413": { "description": "The audio exceeds 10 MB." }
+          "413": { "description": "The audio exceeds 10 MB." },
+          "503": { "$ref": "#/components/responses/Unavailable" }
         }
       }
     },
@@ -310,7 +322,7 @@
         "summary": "Personal progress summary",
         "description": "Aggregates attempts and scores of the authenticated user only.",
         "operationId": "getDashboardSummary",
-        "security": [{ "bearerAuth": ["USER"] }],
+        "security": [{ "bearerAuth": [] }],
         "responses": {
           "200": {
             "description": "Personal aggregates.",
@@ -328,7 +340,8 @@
         "summary": "Administrative summary",
         "description": "Administrators only. Contains counters and averages; never audio or transcripts.",
         "operationId": "getAdminDashboardSummary",
-        "security": [{ "bearerAuth": ["ADMIN"] }],
+        "security": [{ "bearerAuth": [] }],
+        "x-required-role": "ADMIN",
         "responses": {
           "200": {
             "description": "Aggregated counters.",
@@ -440,7 +453,7 @@
         "name": "id",
         "in": "path",
         "required": true,
-        "schema": { "type": "string", "format": "uuid" }
+        "schema": { "$ref": "#/components/schemas/ChallengeSlug" }
       },
       "AttemptId": {
         "name": "id",
@@ -469,7 +482,19 @@
         }
       },
       "Forbidden": {
-        "description": "The authenticated user lacks the required role.",
+        "description": "The authenticated user lacks the required role or entitlement.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+        }
+      },
+      "Conflict": {
+        "description": "The challenge identifier is already in use.",
+        "content": {
+          "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
+        }
+      },
+      "Unavailable": {
+        "description": "The data store or audio storage is temporarily unavailable.",
         "content": {
           "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } }
         }
@@ -507,7 +532,7 @@
         "type": "object",
         "required": ["id", "title", "description", "language", "durationSeconds", "difficulty", "objective", "active"],
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
+          "id": { "$ref": "#/components/schemas/ChallengeSlug" },
           "title": { "type": "string" },
           "description": { "type": "string" },
           "language": { "type": "string", "enum": ["ES", "EN"] },
@@ -517,17 +542,27 @@
           "active": { "type": "boolean" }
         }
       },
+      "ChallengeSlug": { "type": "string", "pattern": "^[a-z0-9-]{3,64}$", "example": "intro-en" },
+      "ChallengeCreateRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ChallengeRequest" },
+          {
+            "type": "object",
+            "required": ["id"],
+            "properties": { "id": { "$ref": "#/components/schemas/ChallengeSlug" } }
+          }
+        ]
+      },
       "ChallengeRequest": {
         "type": "object",
-        "required": ["title", "description", "language", "durationSeconds", "difficulty", "objective"],
+        "required": ["title", "language", "durationSeconds"],
         "properties": {
-          "title": { "type": "string", "minLength": 5, "maxLength": 120 },
-          "description": { "type": "string", "minLength": 10, "maxLength": 1000 },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": "string", "nullable": true, "maxLength": 2000 },
           "language": { "type": "string", "enum": ["ES", "EN"] },
           "durationSeconds": { "type": "integer", "minimum": 60, "maximum": 90 },
-          "difficulty": { "type": "string", "enum": ["EASY", "MEDIUM", "HARD"] },
-          "objective": { "type": "string", "enum": ["PRESENTATION", "INTERVIEW", "GROUP"] },
-          "active": { "type": "boolean" }
+          "difficulty": { "type": "string", "nullable": true, "enum": ["EASY", "MEDIUM", "HARD", null], "default": "EASY" },
+          "objective": { "type": "string", "nullable": true, "enum": ["PRESENTATION", "INTERVIEW", "GROUP", null], "default": "PRESENTATION" }
         }
       },
       "PageOfChallenges": { "$ref": "#/components/schemas/ChallengePage" },
@@ -568,13 +603,13 @@
       "AttemptCreateRequest": {
         "type": "object",
         "required": ["challengeId"],
-        "properties": { "challengeId": { "type": "string", "format": "uuid" } }
+        "properties": { "challengeId": { "$ref": "#/components/schemas/ChallengeSlug" } }
       },
       "AttemptCreated": {
         "type": "object",
         "properties": {
           "id": { "type": "string", "format": "uuid" },
-          "challengeId": { "type": "string", "format": "uuid" },
+          "challengeId": { "$ref": "#/components/schemas/ChallengeSlug" },
           "status": { "$ref": "#/components/schemas/AttemptStatus" },
           "createdAt": { "type": "string", "format": "date-time" }
         }
@@ -590,12 +625,10 @@
         "type": "object",
         "properties": {
           "id": { "type": "string", "format": "uuid" },
-          "challengeId": { "type": "string", "format": "uuid" },
-          "challengeTitle": { "type": "string" },
+          "challengeId": { "$ref": "#/components/schemas/ChallengeSlug" },
           "language": { "type": "string", "enum": ["ES", "EN"] },
           "status": { "$ref": "#/components/schemas/AttemptStatus" },
-          "totalScore": { "type": "integer", "minimum": 0, "maximum": 100 },
-          "rank": { "type": "string", "enum": ["IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND"] },
+          "durationMs": { "type": "integer", "nullable": true },
           "createdAt": { "type": "string", "format": "date-time" }
         }
       },
@@ -614,11 +647,13 @@
         "type": "object",
         "properties": {
           "id": { "type": "string", "format": "uuid" },
-          "challengeId": { "type": "string", "format": "uuid" },
+          "challengeId": { "$ref": "#/components/schemas/ChallengeSlug" },
           "language": { "type": "string", "enum": ["ES", "EN"] },
           "status": { "$ref": "#/components/schemas/AttemptStatus" },
-          "durationMs": { "type": "integer" },
+          "durationMs": { "type": "integer", "nullable": true },
           "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "expiresAt": { "type": "string", "format": "date-time" },
           "score": { "$ref": "#/components/schemas/Score" }
         }
       },

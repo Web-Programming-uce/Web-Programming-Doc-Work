@@ -2,13 +2,15 @@ import { InMemoryWebStorage, UserManager, WebStorageStateStore } from "oidc-clie
 import { safeDestination, type AuthClient } from "./AuthClient";
 
 export function createOidcClient(authority: string, clientId: string): AuthClient {
-  const redirect = new URL(location.pathname, location.origin).href;
+  const redirect = new URL(location.pathname, location.href).href;
   const manager = new UserManager({
     authority,
     client_id: clientId,
     redirect_uri: redirect,
     post_logout_redirect_uri: redirect,
     response_type: "code",
+    disablePKCE: false,
+    requestTimeoutInSeconds: 15,
     scope: "openid profile email",
     automaticSilentRenew: false,
     monitorSession: false,
@@ -42,8 +44,13 @@ export function createOidcClient(authority: string, clientId: string): AuthClien
       await manager.removeUser();
     },
     async logout() {
-      await this.clear();
-      await manager.signoutRedirect({ extraQueryParams: { client_id: clientId } });
+      const idToken = (await manager.getUser())?.id_token;
+      this.user = null;
+      try {
+        await manager.signoutRedirect({ id_token_hint: idToken, extraQueryParams: { client_id: clientId } });
+      } finally {
+        await manager.removeUser();
+      }
     },
     async getAccessToken() {
       const user = await manager.getUser();
@@ -52,7 +59,8 @@ export function createOidcClient(authority: string, clientId: string): AuthClien
     async renew() {
       const user = await manager.getUser();
       if (!user?.refresh_token) return null;
-      return (await manager.signinSilent())?.access_token ?? null;
+      const refreshed = await manager.signinSilent();
+      return refreshed && !refreshed.expired ? refreshed.access_token : null;
     },
   };
 }

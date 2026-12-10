@@ -6,6 +6,7 @@ interface AuthState {
   status: "initializing" | "anonymous" | "authenticated";
   client: AuthClient | null;
   signOut: () => Promise<void>;
+  completeSignIn: () => Promise<boolean>;
 }
 
 export const useAuthStore = create<AuthState>(() => ({
@@ -13,4 +14,5 @@ export const useAuthStore = create<AuthState>(() => ({
   status: "initializing",
   client: null,
   signOut: async () => {},
+  completeSignIn: async () => false,
 }));

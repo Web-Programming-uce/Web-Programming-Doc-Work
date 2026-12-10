@@ -9,6 +9,8 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import ec.edu.uce.skillcheck.core.attempt.domain.AttemptStatus;
 import ec.edu.uce.skillcheck.core.attempt.domain.AttemptStatusChangedEvent;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -24,8 +26,15 @@ class AttemptStatusWebSocketHandlerTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final JwtDecoder decoder = mock(JwtDecoder.class);
+    private static final Instant NOW = Instant.parse("2026-12-10T15:00:00Z");
+    private final Clock clock = mock(Clock.class);
     private final AttemptStatusWebSocketHandler handler =
-            new AttemptStatusWebSocketHandler(objectMapper, decoder);
+            new AttemptStatusWebSocketHandler(objectMapper, decoder, clock);
+
+    @org.junit.jupiter.api.BeforeEach
+    void initializeClock() {
+        when(clock.instant()).thenReturn(NOW);
+    }
 
     @AfterEach
     void shutdown() {
@@ -43,6 +52,7 @@ class AttemptStatusWebSocketHandlerTest {
         return Jwt.withTokenValue("token")
                 .header("alg", "RS256")
                 .subject(subject)
+                .expiresAt(NOW.plusSeconds(300))
                 .build();
     }
 
@@ -79,6 +89,30 @@ class AttemptStatusWebSocketHandlerTest {
                 UUID.randomUUID(), "user-2", AttemptStatus.SCORED, 100));
 
         verify(session, never()).sendMessage(any());
+    }
+
+    @Test
+    void closesAtExpiryWithoutSendingTheOwnersNextEvent() throws Exception {
+        WebSocketSession session = session("expiring");
+        handler.afterConnectionEstablished(session);
+        when(decoder.decode("good")).thenReturn(token("user-1"));
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"auth\",\"token\":\"good\"}"));
+        when(clock.instant()).thenReturn(NOW.plusSeconds(300));
+        handler.broadcast(new AttemptStatusChangedEvent(UUID.randomUUID(), "user-1", AttemptStatus.SCORED, 100));
+
+        verify(session, never()).sendMessage(any());
+        verify(session).close(AttemptStatusWebSocketHandler.UNAUTHORIZED);
+    }
+
+    @Test
+    void rejectsAValidatedJwtWithoutAnExpiryClaim() throws Exception {
+        WebSocketSession session = session("unbounded");
+        handler.afterConnectionEstablished(session);
+        when(decoder.decode("good")).thenReturn(Jwt.withTokenValue("token").header("alg", "RS256")
+                .subject("user-1").build());
+        handler.handleTextMessage(session, new TextMessage("{\"type\":\"auth\",\"token\":\"good\"}"));
+
+        verify(session).close(AttemptStatusWebSocketHandler.UNAUTHORIZED);
     }
 
     @Test

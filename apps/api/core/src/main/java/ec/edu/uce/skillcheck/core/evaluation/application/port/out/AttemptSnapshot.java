@@ -1,6 +1,6 @@
 package ec.edu.uce.skillcheck.core.evaluation.application.port.out;
 
-import ec.edu.uce.skillcheck.core.attempt.domain.AttemptStatus;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -10,7 +10,7 @@ public record AttemptSnapshot(
         UUID id,
         String userId,
         String language,
-        AttemptStatus status,
         String audioObjectKey,
-        Integer durationMs) {
+        Integer durationMs,
+        Instant leasedAt) {
 }

@@ -1,8 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiClientError } from "../../shared/api/http";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HttpResponse, http } from "msw/http";
+import { ApiClientError, setTokenGetter } from "../../shared/api/http";
+import { server } from "../../test/mocks/server";
 import { RecordingPage } from "./RecordingPage";
 
 const mockQuery = vi.hoisted(() => vi.fn());
@@ -14,6 +16,7 @@ function openPage() {
 }
 
 beforeEach(() => mockQuery.mockReset());
+afterEach(() => setTokenGetter(() => null));
 
 describe("Recording destination", () => {
   it("shows challenge metadata and a locked microphone action", () => {
@@ -34,5 +37,21 @@ describe("Recording destination", () => {
     mockQuery.mockReturnValue({ isPending: true });
     openPage();
     expect(screen.getByRole("status").textContent).toBe("Cargando reto…");
+  });
+
+  it.each(["FREE", "DEMO_PREMIUM"] as const)("gates the English microphone action for plan %s", async (entitlement) => {
+    setTokenGetter(() => "synthetic-session");
+    server.use(http.get("*/api/v1/me", () => HttpResponse.json({ entitlement })));
+    mockQuery.mockReturnValue({ isPending: false, isError: false, data: {
+      id: "test", title: "English practice", description: "Describe an idea", language: "EN", durationSeconds: 75,
+    } });
+    openPage();
+    if (entitlement === "FREE") {
+      expect(await screen.findByRole("link", { name: "Ver mi plan" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Permitir micrófono" })).toBeNull();
+    } else {
+      expect(await screen.findByRole("button", { name: "Permitir micrófono" })).toBeTruthy();
+      expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
+    }
   });
 });

@@ -13,6 +13,7 @@ import java.net.URI;
 import java.security.Principal;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -105,8 +106,9 @@ public class AttemptController {
     }
 
     @GetMapping("/{id}")
-    public AttemptResponse get(@PathVariable UUID id, Principal principal) {
-        return AttemptResponse.from(attemptService.get(requireUser(principal), id));
+    public ResponseEntity<AttemptResponse> get(@PathVariable UUID id, Principal principal) {
+        AttemptResponse attempt = AttemptResponse.from(attemptService.getDetail(requireUser(principal), id));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(attempt);
     }
 
     private static String requireUser(Principal principal) {

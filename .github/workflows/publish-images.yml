@@ -19,7 +19,7 @@ jobs:
     name: Verify reviewed QA candidate
     if: github.ref == 'refs/heads/qa'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -32,15 +32,16 @@ jobs:
             [.[] | select(.merge_commit_sha == $sha and .merged_at != null and .base.ref == "qa" and .head.ref == "develop")
             | select(.head.repo.full_name == .base.repo.full_name)][0].number // empty')
           test -n "$pr"
-          author=$(gh api "repos/$repo/pulls/$pr" --jq '.user.login')
-          gh api --paginate "repos/$repo/pulls/$pr/reviews" | jq -e -s --arg author "$author" '
+          IFS=$'\t' read -r author head < <(gh api "repos/$repo/pulls/$pr" --jq '[.user.login, .head.sha] | @tsv')
+          gh api --paginate "repos/$repo/pulls/$pr/reviews" | jq -e -s --arg author "$author" --arg head "$head" '
             add | map(select(.user.login != $author and (.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED")))
-            | group_by(.user.login) | map(max_by(.id)) | any(.state == "APPROVED")
+            | group_by(.user.login) | map(max_by(.id)) | any(.state == "APPROVED" and .commit_id == $head)
           ' >/dev/null
 
+          deadline=$((SECONDS + 3300))
           wait_for_workflow() {
             local workflow="$1" result conclusion run_id
-            for attempt in $(seq 1 60); do
+            while (( SECONDS < deadline )); do
               result=$(gh api "repos/$repo/actions/workflows/$workflow/runs?branch=qa&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0] | [.id, .conclusion] | @tsv')
               IFS=$'\t' read -r run_id conclusion <<< "$result"
               case "$conclusion" in
@@ -59,6 +60,9 @@ jobs:
             | index("Real Compose integration") != null and index("Integration readiness") != null
           ' >/dev/null
           wait_for_workflow repository-checks.yml >/dev/null
+          wait_for_workflow e2e.yml >/dev/null
+          wait_for_workflow security.yml >/dev/null
+          wait_for_workflow load.yml >/dev/null
 
   images:
     name: Publish ${{ matrix.image }}
@@ -83,6 +87,8 @@ jobs:
       EC2_PLATFORM: ${{ vars.QA_EC2_PLATFORM }}
       IMAGE: ${{ matrix.image }}
       DOCKERFILE: ${{ matrix.dockerfile }}
+      QA_OIDC_AUTHORITY: ${{ vars.QA_OIDC_AUTHORITY }}
+      QA_OIDC_CLIENT_ID: ${{ vars.QA_OIDC_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -92,6 +98,8 @@ jobs:
         run: |
           [[ "$DOCKERHUB_NAMESPACE" =~ ^[a-z0-9][a-z0-9_-]+$ ]]
           [[ "$EC2_PLATFORM" = linux/amd64 || "$EC2_PLATFORM" = linux/arm64 ]]
+          [[ "$QA_OIDC_AUTHORITY" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?(/[A-Za-z0-9._-]+)+$ ]]
+          [[ "$QA_OIDC_CLIENT_ID" =~ ^[A-Za-z0-9._-]+$ ]]
           test -f "$DOCKERFILE"
       - uses: docker/setup-qemu-action@v3
         if: vars.QA_EC2_PLATFORM == 'linux/arm64'
@@ -102,15 +110,30 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
       - uses: docker/build-push-action@v6
         id: build
+        if: matrix.image != 'skillcheck-web'
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           platforms: ${{ vars.QA_EC2_PLATFORM }}
           push: true
           tags: docker.io/${{ vars.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}:sha-${{ github.sha }}
+      - uses: docker/build-push-action@v6
+        id: web-build
+        if: matrix.image == 'skillcheck-web'
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ vars.QA_EC2_PLATFORM }}
+          push: true
+          tags: docker.io/${{ vars.DOCKERHUB_NAMESPACE }}/${{ matrix.image }}:sha-${{ github.sha }}
+          build-args: |
+            VITE_DEPLOYMENT_ENV=qa
+            VITE_AUTH_MODE=oidc
+            VITE_OIDC_AUTHORITY=${{ env.QA_OIDC_AUTHORITY }}
+            VITE_OIDC_CLIENT_ID=${{ env.QA_OIDC_CLIENT_ID }}
       - name: Record image digest
         env:
-          DIGEST: ${{ steps.build.outputs.digest }}
+          DIGEST: ${{ steps.build.outputs.digest || steps.web-build.outputs.digest }}
         shell: bash
         run: |
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]

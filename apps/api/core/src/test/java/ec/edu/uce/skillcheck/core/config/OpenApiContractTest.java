@@ -94,6 +94,31 @@ class OpenApiContractTest {
                 .contains("timestamp", "status", "error", "message", "path");
     }
 
+    @Test
+    void documentsSlugCreationConflictAndProtectedPractice() {
+        JsonNode create = document.at("/paths/~1api~1v1~1challenges/post");
+        assertThat(create.at("/responses/409").isObject()).isTrue();
+        assertThat(create.at("/requestBody/content/application~1json/schema/$ref").asText())
+                .isEqualTo("#/components/schemas/ChallengeCreateRequest");
+        assertThat(document.at("/components/schemas/ChallengeCreateRequest/allOf/1/required").toString())
+                .isEqualTo("[\"id\"]");
+        assertThat(document.at("/components/schemas/ChallengeSlug/pattern").asText())
+                .isEqualTo("^[a-z0-9-]{3,64}$");
+        assertThat(document.at("/paths/~1api~1v1~1attempts/post/responses/403").isObject()).isTrue();
+    }
+
+    @Test
+    void documentsAnOptionalOwnedScoreAndARequiredMultipartBody() {
+        JsonNode detail = document.at("/components/schemas/AttemptDetail/properties");
+        assertThat(detail.at("/score/$ref").asText()).isEqualTo("#/components/schemas/Score");
+        assertThat(detail.has("updatedAt")).isTrue();
+        assertThat(detail.has("expiresAt")).isTrue();
+        JsonNode audio = document.path("paths").path("/api/v1/attempts/{id}/audio").path("put");
+        assertThat(audio.at("/requestBody/content/multipart~1form-data/schema/required").toString())
+                .isEqualTo("[\"file\",\"durationMs\"]");
+        assertThat(audio.at("/responses/403").isObject()).isTrue();
+    }
+
     private static JsonNode readDocument() {
         Path document = locate();
         try {

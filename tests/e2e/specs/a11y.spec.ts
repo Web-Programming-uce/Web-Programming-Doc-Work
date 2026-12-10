@@ -1,10 +1,11 @@
 import { test,expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { login } from '../fixtures/api';
+import { login, mockCatalog } from '../fixtures/api';
 for (const theme of ['light','dark'] as const) {
   for (const [path,title] of [['/','Retos disponibles'],['/login','Iniciar sesión'],['/historial','Historial'],['/panel','Panel']]) {
-    test(theme+' accessibility on '+path+(path==='/'?'':' @pending-ui'), async ({page}) => {
+    test(theme+' accessibility on '+path, async ({page}) => {
       await page.emulateMedia({colorScheme:theme});
+      await mockCatalog(page);
       if (path==='/historial') await page.route(/\/api\/v1\/attempts\?/, route => route.fulfill({
         json:{content:[],page:0,size:10,totalElements:0,totalPages:0}
       }));

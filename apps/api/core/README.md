@@ -28,7 +28,7 @@ Contract: Sprint 2 `openapi.json` (kit).
 | POST | `/api/v1/attempts` | Creates an attempt; requires `Idempotency-Key: <uuid>` |
 | PUT | `/api/v1/attempts/{id}/audio` | Multipart audio upload (`file`, `durationMs`) for the owning user |
 | GET | `/api/v1/attempts` | Own attempts, filtered by `challengeId`, `language`, `status` and paginated |
-| GET | `/api/v1/attempts/{id}` | Own attempt detail; someone else's attempt is reported as 404 |
+| GET | `/api/v1/attempts/{id}` | Owned attempt with the persisted score for SCORED. Another user's attempt returns 404. |
 | GET | `/actuator/health` | Spring Boot Actuator health (status only, no details) |
 
 Errors are returned as JSON (`timestamp`, `status`, `error`, `message`, `path`) without stack traces.
@@ -41,12 +41,25 @@ Errors are returned as JSON (`timestamp`, `status`, `error`, `message`, `path`) 
 | `SPRING_DATASOURCE_USERNAME` | (not committed) | Required |
 | `SPRING_DATASOURCE_PASSWORD` | (not committed) | Required |
 | `INSTANCE_ID` | `core-a` or `core-b` | Replica identity. If missing, `local` is used and a warning is logged |
-| `AUDIO_STORAGE_PATH` | `/data/audio` | Local directory of the audio storage adapter. Never served directly |
-| `ATTEMPT_AUDIO_RETENTION_DAYS` | `7` | Days before the hourly job deletes an attempt audio file |
+| `SKILLCHECK_ENV` | `development` | `qa` and `production` require the three Keycloak settings below. |
+| `KEYCLOAK_ISSUER_URI` | Operator supplied | Public issuer for the configured realm. Must use HTTPS in QA and production. |
+| `KEYCLOAK_JWK_SET_URI` | Operator supplied | JWKS endpoint reachable by both Core replicas. Must use HTTPS in QA and production. |
+| `KEYCLOAK_AUDIENCE` | `skillcheck-api` | Audience included in access tokens. Set explicitly in QA and production. |
+| `AUDIO_STORAGE_PATH` | `/data/audio` | Private filesystem shared by both Core replicas. |
+| `ATTEMPT_AUDIO_RETENTION_DAYS` | `7` | Fallback when a user has no saved audio retention preference. Valid range is 1–30 days. |
+| `FLYWAY_ALLOW_OUT_OF_ORDER` | `false` | One-time opt-in when a reviewed V6/V7 database is missing V5. |
 | `WEBSOCKET_ALLOWED_ORIGINS` | `http://127.0.0.1:5173,http://127.0.0.1:8080` | Comma-separated origins allowed to open `/ws/attempts` |
 | `BILLING_WEBHOOK_SECRET` | (not committed) | HMAC-SHA256 secret of the test-mode billing provider. Empty disables the webhook with `503` |
 
 The server listens on port `8080`. See [`.env.example`](.env.example). Never commit a real `.env`.
+
+## Recording and evaluation
+
+Discovery is public. Starting an English attempt and performing its first upload require DEMO_PREMIUM. Attempt ownership also applies to administrators. The client asks for consent before recording.
+
+Creation replays the caller's UUID idempotency key with HTTP 200. PostgreSQL serializes first uploads by attempt. A repeated upload returns HTTP 202 with the current status and preserves the original audio. Consult the owned attempt after a network interruption. SCORED includes persisted components, transcript, tip and methodology. Sprint 3 uses synthetic speech-to-text and rule-based clarity. A bounded PostgreSQL lease recovers pending evaluation. The score and terminal state commit together.
+
+Audio expiry uses the preference saved at upload time. Existing audio keeps its earlier deadline while retroactive policy is pending. Expiry preserves metadata and scores. Reconciliation removes stale generated files only when their locked database row has no matching reference.
 
 ## Real-time attempt status (`/ws/attempts`)
 
@@ -99,7 +112,11 @@ Flyway runs on startup (`src/main/resources/db/migration`):
 - `V7__create_processed_events.sql`: `processed_events(event_id PK, type, received_at)` for billing
   webhook idempotency.
 
-All Sprint 3 migrations are safe to run on both replicas (`IF NOT EXISTS` / `ON CONFLICT`).
+V8 adds the score-to-attempt foreign key if the V6 installation lacked it. For a database already
+at V6 or V7 with V5 absent, confirm the migration history and back up the database. Apply the
+upgrade once with FLYWAY_ALLOW_OUT_OF_ORDER=true. Verify V5, V8 and fk_scores_attempt before turning
+the override off. Resolve any orphan score using an approved data repair before retrying. New databases
+use normal migration order.
 
 The catalog is not hardcoded in Java; the API always reads it from PostgreSQL. Hibernate only
 validates the schema (`ddl-auto: validate`).
@@ -113,7 +130,16 @@ Run from `apps/api` (the Maven parent):
 ./mvnw -B verify            # Linux / macOS
 ```
 
-Tests are unit and `@WebMvcTest` tests with a mocked service; they do not need a database.
+The default Maven suite includes unit and WebMvc contracts. Run AttemptPostgresIT explicitly
+against a disposable loopback PostgreSQL database and an empty private audio directory. Supply
+SKILLCHECK_TEST_POSTGRES_URL, SKILLCHECK_TEST_POSTGRES_USER, SKILLCHECK_TEST_POSTGRES_PASSWORD and
+SKILLCHECK_TEST_AUDIO_PATH from the local test fixture. This suite creates separate test schemas and
+checks concurrent upload, evaluation recovery, ownership, audio retention, billing rollback, and a
+historical Flyway upgrade.
+
+```powershell
+mvn -B -f apps/api/pom.xml -pl core -am -Dtest=AttemptPostgresIT test
+```
 
 ## Run locally
 

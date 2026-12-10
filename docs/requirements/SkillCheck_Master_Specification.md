@@ -600,6 +600,17 @@ Business API paths use the `/api/v1` prefix. The WebSocket contract uses `/ws/at
 
 Use the [university compliance matrix](university-compliance-matrix.md) for academic traceability and the [Confluence change package](CHANGES_FOR_CONFLUENCE.md) for exact text to synchronize. Confluence remains authoritative for the requirements. Coordinate publication and ratification through the designated owners. Treat the Sprint 1 architecture documents and WP-117 status statements as historical snapshots. QA evidence must identify the revision, environment, inputs, expected outputs and executed result.
 
+## 13.4 Sprint 3 QA integration candidate
+
+The contract register above records the earlier WP-118 audit. The local stabilization candidate based on `b33347f1227678c69acf6e5d705dd36fb08fb233` implements the following changes. Promotion remains subject to exact-SHA reviews, external environment configuration and platform acceptance.
+
+- **S3-03 to S3-05:** The API contract uses string challenge identifiers, requires the creation slug, and documents the duplicate-ID `409`.
+- **S3-06, S3-09 and S3-17:** PostgreSQL serializes competing audio uploads. After an ambiguous response the client checks owned attempt state before retrying. Audio expiry uses the saved preference at upload and preserves attempt and score metadata. Temporary audio is reconciled on shared storage, and V8 validates score-to-attempt integrity after a reviewed migration from prior database states. Retroactive changes and learner download/deletion contracts remain pending.
+- **S3-08 and S3-16:** `DEMO_PREMIUM` is enforced at EN practice creation and upload. Owned detail exposes persisted score, evidence and methodology for SCORED attempts with an available result. The product marks synthetic evaluation visibly and leaves the scoring precision decision open.
+- **S3-12 to S3-15:** The product adopts the shared UI and persistent theme. The edge routes WebSocket updates. Authenticated sessions expire with their JWT. PostgreSQL-backed REST polling converges when an update is processed on another replica. Product browser verification and native/assistive-technology acceptance are recorded separately.
+
+The protected web build and runtime require a consistent OIDC issuer and public client. Android and Windows open the system browser for Authorization Code with PKCE using separate public clients. Android receives an exact private-scheme callback and Windows binds an IPv4 loopback listener before launch. The adapters validate the callback state and issuer and verify signed ID tokens before starting a session. QA and production require authorized TLS identity endpoints, exact redirects and WebView origins, and authenticated platform acceptance on the candidate builds. [QA integration runbook](../workflow/SPRINT3_QA_INTEGRATION.md)
+
 [s3-ac]: ../product/acceptance-criteria-sprint-3.md
 [s3-api]: ../api/openapi.json
 [s3-attempt]: ../../apps/api/core/src/main/java/ec/edu/uce/skillcheck/core/attempt/application/AttemptService.java

@@ -74,6 +74,16 @@ services:
     networks: [identity]
     environment: *keycloak-resource-server
 
+  web:
+    build:
+      args:
+        VITE_AUTH_MODE: oidc
+        VITE_OIDC_AUTHORITY: http://127.0.0.1:${KEYCLOAK_PORT:-8180}/realms/skillcheck
+        VITE_OIDC_CLIENT_ID: skillcheck-web
+    environment:
+      KEYCLOAK_ISSUER_URI: http://127.0.0.1:${KEYCLOAK_PORT:-8180}/realms/skillcheck
+      SKILLCHECK_CSP_OIDC_ORIGIN: http://127.0.0.1:${KEYCLOAK_PORT:-8180}
+
 networks:
   identity:
     internal: true

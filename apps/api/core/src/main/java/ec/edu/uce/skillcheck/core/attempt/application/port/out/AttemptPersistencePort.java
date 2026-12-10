@@ -18,6 +18,10 @@ public interface AttemptPersistencePort {
 
     Optional<Attempt> findById(UUID id);
 
+    Optional<Attempt> findOwnedForUpdate(String userId, UUID id);
+
+    Optional<Attempt> findForUpdate(UUID id);
+
     Optional<Attempt> findByUserIdAndIdempotencyKey(String userId, UUID idempotencyKey);
 
     Page<Attempt> findByUserId(

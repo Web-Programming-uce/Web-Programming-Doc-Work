@@ -1,6 +1,7 @@
 package ec.edu.uce.skillcheck.core.user;
 
 import java.util.List;
+import java.util.OptionalInt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,12 +24,30 @@ public class UserService {
         this.preferencesRepository = preferencesRepository;
     }
 
+    @Transactional(readOnly = true)
+    public Plan planFor(String userId) {
+        return entitlementRepository.findById(userId).map(UserEntitlement::getPlan).orElse(Plan.FREE);
+    }
+
+    @Transactional(readOnly = true)
+    public OptionalInt audioRetentionDays(String userId) {
+        return preferencesRepository.findById(userId)
+                .map(preferences -> OptionalInt.of(preferences.getAudioRetentionDays()))
+                .orElseGet(OptionalInt::empty);
+    }
+
     @Transactional
     public MeResponse getMe(String userId, String email, String displayName, List<String> roles) {
         UserEntitlement entitlement = entitlementRepository.findById(userId)
-                .orElseGet(() -> entitlementRepository.save(new UserEntitlement(userId)));
+                .orElseGet(() -> {
+                    entitlementRepository.insertDefaultsIfAbsent(userId);
+                    return entitlementRepository.findById(userId).orElseThrow();
+                });
         UserPreferences preferences = preferencesRepository.findById(userId)
-                .orElseGet(() -> preferencesRepository.save(new UserPreferences(userId)));
+                .orElseGet(() -> {
+                    preferencesRepository.insertDefaultsIfAbsent(userId);
+                    return preferencesRepository.findById(userId).orElseThrow();
+                });
 
         return new MeResponse(
                 userId,

@@ -1,7 +1,6 @@
 package ec.edu.uce.skillcheck.core.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -19,10 +18,10 @@ class UserServiceTest {
 
     @Test
     void createsDefaultRowsOnFirstAccess() {
-        when(entitlements.findById("user-1")).thenReturn(Optional.empty());
-        when(entitlements.save(any(UserEntitlement.class))).thenAnswer(i -> i.getArgument(0));
-        when(preferences.findById("user-1")).thenReturn(Optional.empty());
-        when(preferences.save(any(UserPreferences.class))).thenAnswer(i -> i.getArgument(0));
+        when(entitlements.findById("user-1")).thenReturn(
+                Optional.empty(), Optional.of(new UserEntitlement("user-1")));
+        when(preferences.findById("user-1")).thenReturn(
+                Optional.empty(), Optional.of(new UserPreferences("user-1")));
 
         MeResponse response = service.getMe("user-1", "learner@skillcheck.test", "Learner", List.of("USER"));
 
@@ -30,8 +29,8 @@ class UserServiceTest {
         assertThat(response.preferences().preferredLanguage()).isEqualTo("ES");
         assertThat(response.preferences().audioRetentionDays()).isEqualTo(7);
         assertThat(response.preferences().weeklyReportOptIn()).isFalse();
-        verify(entitlements).save(any(UserEntitlement.class));
-        verify(preferences).save(any(UserPreferences.class));
+        verify(entitlements).insertDefaultsIfAbsent("user-1");
+        verify(preferences).insertDefaultsIfAbsent("user-1");
     }
 
     @Test
@@ -43,8 +42,8 @@ class UserServiceTest {
 
         service.getMe("user-1", "learner@skillcheck.test", "Learner", List.of("USER"));
 
-        verify(entitlements, never()).save(any(UserEntitlement.class));
-        verify(preferences, never()).save(any(UserPreferences.class));
+        verify(entitlements, never()).insertDefaultsIfAbsent("user-1");
+        verify(preferences, never()).insertDefaultsIfAbsent("user-1");
     }
 
     @Test

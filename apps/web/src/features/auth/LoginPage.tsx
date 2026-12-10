@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { loginSchema, registrationSchema } from "./schemas";
 import { mockAuth } from "./AuthProvider";
+import { NativeLoginCancelled } from "./NativeOidcClient";
 import { safeDestination } from "./AuthClient";
 import { useAuthStore } from "./authStore";
 
@@ -24,6 +25,8 @@ export function LoginPage({ registration = false }: { registration?: boolean }) 
   const client = useAuthStore((state) => state.client);
   const location = useLocation();
   const navigate = useNavigate();
+  const completeSignIn = useAuthStore((state) => state.completeSignIn);
+  useEffect(() => () => { void client?.cancelLogin?.(); }, [client]);
   const destination = safeDestination(location.state?.destination);
   const [redirecting, setRedirecting] = useState(false);
   const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<Values>({
@@ -40,12 +43,15 @@ export function LoginPage({ registration = false }: { registration?: boolean }) 
     setRedirecting(true);
     try {
       await (registration ? client.register(destination, values?.email) : client.login(destination, values?.email));
-      if (mockAuth && client.user) {
-        useAuthStore.setState({ user: client.user, status: "authenticated" });
+      if (await completeSignIn()) {
         navigate(destination, { replace: true });
+      } else if (client.cancelLogin) {
+        setRedirecting(false);
       }
-    } catch {
-      setError("root", { message: "No pudimos iniciar la sesión. Inténtalo de nuevo." });
+    } catch (error) {
+      if (!(error instanceof NativeLoginCancelled)) {
+        setError("root", { message: "No pudimos iniciar la sesión. Inténtalo de nuevo." });
+      }
       setRedirecting(false);
     }
   }
@@ -55,6 +61,10 @@ export function LoginPage({ registration = false }: { registration?: boolean }) 
   return <section className="py-8">
     <h1>{title}</h1>
     {!client && <p role="status">La autenticación no está disponible.</p>}
+    {client?.cancelLogin && redirecting && <div>
+      <p role="status">Completa la autenticación en tu navegador.</p>
+      <button type="button" onClick={() => void client.cancelLogin?.()}>Cancelar inicio de sesión</button>
+    </div>}
     <form noValidate onSubmit={mockAuth ? handleSubmit(submit) : (event) => {
       event.preventDefault();
       void submit();

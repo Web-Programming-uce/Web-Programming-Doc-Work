@@ -1,17 +1,34 @@
 import { Button, Card, Skeleton } from "@skillcheck/ui";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { useChallengeQuery } from "../challenges/queries";
-import { ApiClientError } from "../../shared/api/http";
+import { apiFetch, ApiClientError } from "../../shared/api/http";
 import { RecordingPanel, type RecordingPanelProps } from "./components/RecordingPanel";
-import "@skillcheck/ui/tokens.css";
-import "@skillcheck/ui/fonts.css";
-import "@skillcheck/ui/components.css";
 import "./recording.css";
+
+function EnglishRecording(props: RecordingPanelProps) {
+  const profile = useQuery({
+    queryKey: ["me"],
+    queryFn: ({ signal }) => apiFetch<{ entitlement: "FREE" | "DEMO_PREMIUM" }>("/me", { auth: true, signal }),
+    meta: { inlineError: true },
+  });
+
+  if (profile.isPending) return <Card><p role="status">Comprobando tu plan…</p></Card>;
+  if (profile.isError) return <Card>
+    <p role="alert">No pudimos comprobar tu acceso al reto.</p>
+    <Button variant="secondary" onClick={() => void profile.refetch()}>Reintentar</Button>
+  </Card>;
+  if (profile.data.entitlement !== "DEMO_PREMIUM") return <Card className="recording-context">
+    <h2>Práctica en inglés</h2>
+    <p>Necesitas el plan Premium de demostración para grabar este reto.</p>
+    <Link className="recording-back" to="/perfil">Ver mi plan</Link>
+  </Card>;
+  return <RecordingPanel {...props} />;
+}
 
 export function RecordingPage(props: Omit<RecordingPanelProps, "challenge">) {
   const { challengeId = "" } = useParams();
   const query = useChallengeQuery(challengeId);
-
 
   if (query.isPending) return <section className="recording-page"><h1>Grabación</h1><p role="status">Cargando reto…</p><Skeleton /></section>;
   if (query.isError || !query.data) {
@@ -30,7 +47,9 @@ export function RecordingPage(props: Omit<RecordingPanelProps, "challenge">) {
           <p>Duración objetivo: {challenge.durationSeconds} segundos</p>
           <p>Tu audio se mantiene en memoria hasta que decidas enviarlo o descartarlo.</p>
         </Card>
-        <RecordingPanel key={challenge.id} challenge={challenge} {...props} />
+        {challenge.language === "EN" ?
+          <EnglishRecording key={challenge.id} challenge={challenge} {...props} /> :
+          <RecordingPanel key={challenge.id} challenge={challenge} {...props} />}
       </div>
     </section>
   );

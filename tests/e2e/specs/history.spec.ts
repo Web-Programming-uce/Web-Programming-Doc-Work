@@ -1,6 +1,6 @@
 import { test,expect } from '@playwright/test';
 import { attempt,login } from '../fixtures/api';
-test('history requests the next page @pending-ui', async ({page}) => {
+test('history requests the next page', async ({page}) => {
   await login(page);
   await page.route(/\/api\/v1\/attempts(?:\?|$)/, route => {
     const params = new URL(route.request().url()).searchParams;

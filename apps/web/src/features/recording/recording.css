@@ -12,21 +12,12 @@
 .recording-clock [role="timer"] { font-size: clamp(2.5rem, 7vw, 4rem); font-variant-numeric: tabular-nums; line-height: 1.2; }
 .recording-status, .recording-milestone { text-align: center; }
 .recording-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
-.recording-actions button, .recording-consent button { min-height: 44px; }
 .recording-review { display: grid; gap: .75rem; min-width: 0; }
 .recording-review audio { width: 100%; max-width: 100%; }
 .recording-error { border: 1px solid currentColor; border-radius: .5rem; padding: .75rem; }
 @media (min-width: 768px) { .recording-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); } }
 @media (max-width: 479px) { .recording-actions { flex-direction: column; } .recording-actions button { width: 100%; } }
-/* Feature-scoped controls override the Tailwind preflight reset. */
 .recording-page { color: var(--sc-color-text); }
-.recording-context, .recording-panel { background: var(--sc-color-surface); border: 1px solid var(--sc-color-divider); border-radius: 1rem; }
-.recording-panel button.sc-ui-button, .recording-page button.sc-ui-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .7rem 1rem; border: 1px solid transparent; border-radius: .65rem; background: var(--sc-color-primary); color: var(--sc-color-on-primary); font-weight: 600; min-height: 44px; cursor: pointer; }
-.recording-page button.sc-ui-button[data-variant="secondary"] { background: var(--sc-color-surface); color: var(--sc-color-link); border-color: var(--sc-color-control-border); }
-.recording-page button.sc-ui-button[data-variant="danger"] { background: var(--sc-color-danger); color: var(--sc-color-on-danger); }
-.recording-page button.sc-ui-button:disabled { background: var(--sc-color-disabled); color: var(--sc-color-on-disabled); cursor: not-allowed; }
-.recording-page button:focus-visible, .recording-page a:focus-visible { outline: 3px solid var(--sc-color-focus); outline-offset: 3px; }
-.recording-status .sc-ui-badge { display: inline-flex; padding: .35rem .85rem; border-radius: 999px; font-weight: 600; }
 .recording-clock { border: 1px solid var(--sc-color-divider); border-radius: 1rem; background: var(--sc-color-surface-raised); padding: .85rem; }
 .recording-clock-label { color: var(--sc-color-text-muted); font-size: .875rem; text-align: center; }
 .recording-milestone:empty, .recording-actions:empty { display: none; }

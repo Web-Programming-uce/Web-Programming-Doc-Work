@@ -15,6 +15,7 @@ public class AudioRetentionJob {
     private static final Logger log = LoggerFactory.getLogger(AudioRetentionJob.class);
 
     private final AttemptService attemptService;
+    private String reconciliationCursor = "";
 
     public AudioRetentionJob(AttemptService attemptService) {
         this.attemptService = attemptService;
@@ -24,5 +25,10 @@ public class AudioRetentionJob {
     public void purgeExpiredAudio() {
         int removed = attemptService.deleteExpiredAudio();
         log.info("Audio retention job finished; {} attempt(s) had their audio removed.", removed);
+    }
+
+    @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
+    public void purgeAbandonedUploads() {
+        reconciliationCursor = attemptService.deleteAbandonedUploads(reconciliationCursor);
     }
 }
