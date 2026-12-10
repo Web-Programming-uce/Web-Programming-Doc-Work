@@ -31,6 +31,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
+          cache-dependency-path: apps/api/**/pom.xml
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -45,7 +47,20 @@ jobs:
       - name: Evaluate OSV findings
         run: |
           mkdir -p security-results
-          mvn -B -f apps/api/pom.xml org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json
+          status=0
+          for attempt in 1 2 3; do
+            mvn -B -ntp -f apps/api/pom.xml org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json \
+              > security-results/maven-bom.log 2>&1 || status=$?
+            cat security-results/maven-bom.log
+            if (( status == 0)); then break; fi
+            if (( attempt == 3 )) || ! grep -Eiq 'status code: (429|502|503|504)|Too Many Requests|Service Unavailable|Bad Gateway|Gateway Timeout' security-results/maven-bom.log; then
+              exit "$status"
+            fi
+            wait_seconds=$((attempt * 15))
+            echo "Temporary Maven repository failure (attempt $attempt). Retrying in $wait_seconds seconds."
+            sleep "$wait_seconds"
+            status=0
+          done
           cp apps/api/target/bom.json security-results/maven.cdx.json
           # Extract the application document for scanners that read only the first pnpm YAML document.
           awk '/^---[[:space:]]*$/ { doc++; next } doc >= 2 {print}' pnpm-lock.yaml > security-results/pnpm-lock.yaml
@@ -107,10 +122,25 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
+          cache-dependency-path: apps/api/**/pom.xml
       - name: Generate CycloneDX inventories
         run: |
           mkdir -p security-results
-          mvn -B -f apps/api/pom.xml org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json
+          status=0
+          for attempt in 1 2 3; do
+            mvn -B -ntp -f apps/api/pom.xml org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json \
+              > security-results/maven-bom.log 2>&1 || status=$?
+            cat security-results/maven-bom.log
+            if (( status == 0)); then break; fi
+            if (( attempt == 3 )) || ! grep -Eiq 'status code: (429|502|503|504)|Too Many Requests|Service Unavailable|Bad Gateway|Gateway Timeout' security-results/maven-bom.log; then
+              exit "$status"
+            fi
+            wait_seconds=$((attempt * 15))
+            echo "Temporary Maven repository failure (attempt $attempt). Retrying in $wait_seconds seconds."
+            sleep "$wait_seconds"
+            status=0
+          done
           cp apps/api/target/bom.json security-results/maven.cdx.json
           docker run --rm -v "$PWD:/repo:ro" anchore/syft:v1.57.2 scan file:/repo/pnpm-lock.yaml \
             -o cyclonedx-json > security-results/pnpm.cdx.json
