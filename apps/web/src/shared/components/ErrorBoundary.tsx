@@ -22,7 +22,7 @@ export function ErrorFallback({
       aria-labelledby="error-title"
     >
       <span
-        className="grid size-16 place-items-center rounded-2xl bg-lavender text-3xl font-bold text-primary"
+        className="grid size-16 place-items-center rounded-2xl bg-ui-surface-raised text-3xl font-bold text-ui-link"
         aria-hidden="true"
       >
         !
@@ -30,12 +30,12 @@ export function ErrorFallback({
 
       <h1
         id="error-title"
-        className="text-3xl font-bold text-ink"
+        className="text-3xl font-bold text-ui-text"
       >
         Algo salió mal
       </h1>
 
-      <p className="max-w-md text-[#4f5c73]">
+      <p className="max-w-md text-ui-text-muted">
         Ocurrió un error inesperado.
         Inténtalo nuevamente.
       </p>
@@ -43,7 +43,7 @@ export function ErrorFallback({
       <button
         type="button"
         onClick={onRetry}
-        className="min-h-11 cursor-pointer rounded-xl bg-primary px-6 py-3 font-semibold text-white hover:bg-ink"
+        className="min-h-11 cursor-pointer rounded-xl bg-ui-primary px-6 py-3 font-semibold text-ui-on-primary hover:bg-ui-primary-hover"
       >
         Reintentar
       </button>

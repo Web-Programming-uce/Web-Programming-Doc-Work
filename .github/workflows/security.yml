@@ -2,6 +2,8 @@ name: Security
 on:
   pull_request:
     branches: [develop, qa, main]
+  push:
+    branches: [qa, main]
   workflow_dispatch:
 permissions:
   contents: read

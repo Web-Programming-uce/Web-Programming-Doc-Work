@@ -10,6 +10,7 @@ export interface AuthClient {
   register(destination: string, email?: string): Promise<void>;
   logout(): Promise<void>;
   clear(): Promise<void>;
+  cancelLogin?(): Promise<void>;
   getAccessToken(): Promise<string | null>;
   renew(): Promise<string | null>;
 }

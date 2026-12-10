@@ -1,5 +1,6 @@
 
 import { useRef } from "react";
+import { Button, Spinner } from "@skillcheck/ui";
 import { ChallengeCard } from "./ChallengeCard";
 import { useChallengesQuery } from "./queries";
 import { useUIStore } from "../../stores/uiStore";
@@ -53,13 +54,13 @@ export function Catalog() {
           id="catalogo"
           ref={heading}
           tabIndex={-1}
-          className="text-[clamp(1.45rem,3vw,2rem)] font-bold tracking-tight text-ink"
+          className="text-[clamp(1.45rem,3vw,2rem)] font-bold tracking-tight text-ui-text"
         >
           Retos disponibles
         </h2>
 
         <p
-          className="text-[0.92rem] leading-normal text-[#4f5c73]"
+          className="text-[0.92rem] leading-normal text-ui-text-muted"
           role="status"
         >
           {catalogStatus()}
@@ -68,44 +69,40 @@ export function Catalog() {
 
       {isPending && (
         <div
-          className="grid min-h-36 place-items-center rounded-2xl border border-[#dce2ee] bg-white p-5"
+          className="grid min-h-36 place-items-center rounded-2xl border border-ui-divider bg-ui-surface p-5"
           aria-hidden="true"
         >
-          <span className="size-[1.85rem] animate-spin rounded-full border-[0.2rem] border-lavender border-t-primary motion-reduce:animate-none" />
+          <Spinner />
         </div>
       )}
 
       {isError && (
-        <div className="grid min-h-36 place-content-center justify-items-center gap-3 rounded-2xl border border-[#dce2ee] bg-white p-5 text-center">
+        <div className="grid min-h-36 place-content-center justify-items-center gap-3 rounded-2xl border border-ui-divider bg-ui-surface p-5 text-center">
           <div role="alert">
-            <h3 className="text-lg font-semibold text-ink">
+            <h3 className="text-lg font-semibold text-ui-text">
               No pudimos cargar los retos
             </h3>
 
-            <p className="mt-2 text-sm text-[#4f5c73]">
+            <p className="mt-2 text-sm text-ui-text-muted">
               Verifica tu conexión e inténtalo de nuevo.
             </p>
           </div>
 
-          <button
-            className="min-h-11 cursor-pointer rounded-xl bg-primary px-4 py-2 font-semibold text-white hover:bg-ink"
-            type="button"
-            onClick={retry}
-          >
+          <Button onClick={retry}>
             Reintentar
-          </button>
+          </Button>
         </div>
       )}
 
       {!isPending &&
         !isError &&
         (challenges.length === 0 ? (
-          <div className="grid min-h-36 place-content-center justify-items-center gap-3 rounded-2xl border border-[#dce2ee] bg-white p-5 text-center">
-            <h3 className="text-lg font-semibold text-ink">
+          <div className="grid min-h-36 place-content-center justify-items-center gap-3 rounded-2xl border border-ui-divider bg-ui-surface p-5 text-center">
+            <h3 className="text-lg font-semibold text-ui-text">
               Aún no hay retos disponibles
             </h3>
 
-            <p className="text-sm text-[#4f5c73]">
+            <p className="text-sm text-ui-text-muted">
               Vuelve más tarde para consultar el catálogo.
             </p>
           </div>

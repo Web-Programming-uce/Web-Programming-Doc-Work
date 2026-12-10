@@ -8,12 +8,14 @@ import { AuthProvider } from "./AuthProvider";
 import { createMockClient } from "./MockAuthClient";
 import { useAuthStore } from "./authStore";
 import type { AuthClient } from "./AuthClient";
+import * as runtime from "./NativeOAuthPlatform";
 
 const { oidc } = vi.hoisted(() => ({ oidc: vi.fn() }));
 vi.mock("./OidcAuthClient", () => ({ createOidcClient: oidc }));
 
 beforeEach(() => {
   useAuthStore.setState({ user: null, client: null, status: "initializing" });
+  vi.stubEnv("VITE_AUTH_MODE", "oidc");
   vi.stubEnv("VITE_OIDC_AUTHORITY", "http://127.0.0.1:8180/realms/skillcheck");
   vi.stubEnv("VITE_OIDC_CLIENT_ID", "skillcheck-web");
 });
@@ -79,6 +81,17 @@ it("keeps a forbidden session and clears its cache on logout", async () => {
   expect(queries.getQueryData(["private"])).toBeUndefined();
   expect(useAuthStore.getState().user).toBeNull();
   expect(adapter.logout).toHaveBeenCalledTimes(1);
+});
+
+it("fails closed when a web build runs inside a native WebView", async () => {
+  vi.spyOn(runtime, "runningNativePlatform").mockReturnValue("android");
+  vi.stubEnv("VITE_CLIENT_PLATFORM", "web");
+  const queries = new QueryClient();
+  const existingCalls = oidc.mock.calls.length;
+  render(<QueryClientProvider client={queries}><AuthProvider><p>Session</p></AuthProvider></QueryClientProvider>);
+  await waitFor(() => expect(useAuthStore.getState().status).toBe("anonymous"));
+  expect(useAuthStore.getState().client).toBeNull();
+  expect(oidc.mock.calls).toHaveLength(existingCalls);
 });
 
 it("sends synthetic identities only to the explicit mock namespace", async () => {

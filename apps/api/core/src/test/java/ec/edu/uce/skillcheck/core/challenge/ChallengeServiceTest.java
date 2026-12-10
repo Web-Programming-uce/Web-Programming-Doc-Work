@@ -31,7 +31,8 @@ class ChallengeServiceTest {
 
     @Test
     void createRejectsDuplicateIdentifiers() {
-        when(repository.existsById("intro")).thenReturn(true);
+        when(repository.insertIfAbsent("intro", "Title", "Description", "ES", 60, "EASY", "PRESENTATION"))
+                .thenReturn(0);
 
         assertThatThrownBy(() -> service.create(new ChallengeRequest(
                 "intro", "Title", "Description", "ES", 60, Difficulty.EASY, Objective.PRESENTATION)))
@@ -42,7 +43,8 @@ class ChallengeServiceTest {
 
     @Test
     void createDefaultsOptionalFields() {
-        when(repository.save(any(Challenge.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(repository.insertIfAbsent("new-challenge", "Title", "", "EN", 75, "EASY", "PRESENTATION"))
+                .thenReturn(1);
 
         ChallengeResponse created = service.create(new ChallengeRequest(
                 "new-challenge", "Title", null, "EN", 75, null, null));

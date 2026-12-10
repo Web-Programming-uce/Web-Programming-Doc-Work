@@ -1,3 +1,4 @@
 e2e/fixtures/*.wav
 playwright-report/
 test-results/
+integration-results/

@@ -8,11 +8,12 @@ x-core: &core
     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-skillcheck_dev}
     SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-skillcheck_dev}
     SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-skillcheck-dev-only}
+    FLYWAY_ALLOW_OUT_OF_ORDER: ${FLYWAY_ALLOW_OUT_OF_ORDER:-false}
     # Shared by both replicas (volume audio-data), so either one can read an uploaded file.
     AUDIO_STORAGE_PATH: /data/audio
     # Browser Origin reaches Core unchanged through Nginx and the gateway: same origins as
     # GATEWAY_ALLOWED_ORIGINS plus the Vite dev server.
-    WEBSOCKET_ALLOWED_ORIGINS: ${WEBSOCKET_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,https://localhost,http://tauri.localhost,https://tauri.localhost,tauri://localhost,http://127.0.0.1:5173}
+    WEBSOCKET_ALLOWED_ORIGINS: ${WEBSOCKET_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,https://localhost,http://tauri.localhost,https://tauri.localhost,tauri://localhost,http://localhost:5173,http://127.0.0.1:5173}
   networks: [data, backplane]
   volumes:
     - audio-data:/data/audio
@@ -85,7 +86,7 @@ services:
     environment:
       GATEWAY_UPSTREAM_URL: ${GATEWAY_UPSTREAM_URL:-http://load-balancer:8080}
       GATEWAY_WS_UPSTREAM_URL: ${GATEWAY_WS_UPSTREAM_URL:-ws://load-balancer:8080}
-      GATEWAY_ALLOWED_ORIGINS: ${GATEWAY_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,https://localhost,http://tauri.localhost,https://tauri.localhost,tauri://localhost}
+      GATEWAY_ALLOWED_ORIGINS: ${GATEWAY_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080,https://localhost,http://tauri.localhost,https://tauri.localhost,tauri://localhost,http://localhost:5173,http://127.0.0.1:5173}
     networks: [backplane, ingress]
     ports:
       - "${DEV_BIND_ADDRESS:-127.0.0.1}:${GATEWAY_PORT:-8081}:8080"
@@ -99,10 +100,13 @@ services:
     build:
       context: ..
       dockerfile: apps/web/Dockerfile
+      args:
+        VITE_DEPLOYMENT_ENV: development
     restart: unless-stopped
     networks: [ingress]
-    volumes:
-      - ./nginx/web.conf:/etc/nginx/conf.d/default.conf:ro
+    environment:
+      SKILLCHECK_ENV: development
+      SKILLCHECK_CSP_WS_ORIGINS: ws://127.0.0.1:${WEB_PORT:-8080} ws://localhost:${WEB_PORT:-8080}
     ports:
       - "${DEV_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:80"
     depends_on:

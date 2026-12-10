@@ -12,10 +12,14 @@
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "dependencies": {
+    "@capacitor/core": "8.6.3",
     "@hookform/resolvers": "5.2.2",
+    "@skillcheck/shared": "workspace:*",
     "@skillcheck/ui": "workspace:*",
     "@tanstack/react-query": "5.108.7",
+    "@tauri-apps/api": "2.13.0",
     "formik": "2.4.9",
+    "jose": "6.3.1",
     "oidc-client-ts": "3.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

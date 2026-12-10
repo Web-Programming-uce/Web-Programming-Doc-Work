@@ -1,7 +1,9 @@
 name: Browser tests
 on:
   pull_request:
-    branches: [develop, qa]
+    branches: [develop, qa, main]
+  push:
+    branches: [qa, main]
 permissions:
   contents: read
 jobs:
@@ -20,8 +22,19 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
-      - run: node scripts/demo.mjs start
       - run: pnpm --filter @skillcheck/tests exec playwright install --with-deps chromium
+      - name: Identify browser evidence
+        run: |
+          echo 'Browser tests use a local Vite server and mock authentication.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Record real identity, gateway, Core and PostgreSQL evidence separately before QA acceptance.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Record pending browser coverage
+        if: env.E2E_INCLUDE_PENDING != '1'
+        run: |
+          {
+            echo '### Browser cases outside this run'
+            echo 'Pending UI cases require their own verification.'
+            git grep -n '@pending-ui' -- tests/e2e/specs || true
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: pnpm --filter @skillcheck/tests e2e
       - uses: actions/upload-artifact@v4
         if: always()
@@ -30,5 +43,3 @@ jobs:
           path: |
             tests/playwright-report/
             tests/test-results/
-      - run: node scripts/demo.mjs stop
-        if: always()

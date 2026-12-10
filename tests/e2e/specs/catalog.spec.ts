@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { catalog } from '../fixtures/api';
+import { catalog, mockCatalog } from '../fixtures/api';
 test('catalog lists three accessible challenges and fits the viewport', async ({page}) => {
+  await mockCatalog(page);
   await page.goto('/');
   await expect(page.getByRole('region', {name: 'Retos disponibles'}).getByRole('status')).toHaveText('3 retos disponibles');
   await expect(page.getByRole('article')).toHaveCount(3);

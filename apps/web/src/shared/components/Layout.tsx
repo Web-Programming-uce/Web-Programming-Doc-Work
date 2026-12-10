@@ -1,106 +1,73 @@
-
-import { Link, Outlet } from "react-router-dom";
+import { Button, Select, useTheme, type Theme } from "@skillcheck/ui";
+import { useEffect, useRef } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { useAuthStore } from "../../features/auth/authStore";
 import { useUIStore } from "../../stores/uiStore";
 
 export function Layout() {
-    const { user, signOut } = useAuthStore();
-    const language = useUIStore((state) => state.language);
+  const { user, signOut } = useAuthStore();
+  const language = useUIStore((state) => state.language);
+  const setLanguage = useUIStore((state) => state.setLanguage);
+  const { theme, setTheme } = useTheme();
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  const main = useRef<HTMLElement>(null);
 
-    const setLanguage = useUIStore(
-    (state) => state.setLanguage,
-    );
+  useEffect(() => {
+    if (previousPath.current !== pathname) {
+      previousPath.current = pathname;
+      main.current?.focus();
+    }
+  }, [pathname]);
+
   return (
     <>
-      <a
-        className="skip-link"
-        href="#contenido"
-        onClick={(event) => {
-          event.preventDefault();
-          document.getElementById("contenido")?.focus();
-        }}
-      >
+      <a className="skip-link" href="#contenido" onClick={(event) => {
+        event.preventDefault();
+        main.current?.focus();
+      }}>
         Saltar al contenido
       </a>
 
-      <header className="border-b border-[#dce2ee] bg-white pt-[env(safe-area-inset-top)]">
-        <div className="page-width flex min-h-[4.6rem] items-center justify-between gap-3 max-[38rem]:min-h-16">
-          <Link
-            to="/"
-            className="inline-flex min-h-11 items-center gap-[0.65rem] text-xl font-bold tracking-tight text-ink"
-          >
-            <span
-              className="grid size-8 place-items-center rounded-[0.65rem] bg-primary"
-              aria-hidden="true"
-            >
-              <span className="mt-[-0.15rem] h-[0.44rem] w-[0.78rem] -rotate-45 border-b-[0.14rem] border-l-[0.14rem] border-white" />
+      <header className="border-b border-ui-divider bg-ui-surface pt-[env(safe-area-inset-top)]">
+        <div className="page-width flex min-h-[4.6rem] flex-wrap items-center justify-between gap-3 py-2">
+          <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 text-xl font-bold tracking-tight">
+            <span className="grid size-8 place-items-center rounded-ui-md bg-ui-primary" aria-hidden="true">
+              <span className="mt-[-0.15rem] h-[0.44rem] w-[0.78rem] -rotate-45 border-b-[0.14rem] border-l-[0.14rem] border-ui-on-primary" />
             </span>
-
             SkillCheck
           </Link>
 
+          <nav aria-label="Navegación principal" className="shell-nav flex flex-wrap items-center gap-2">
+            <Link to="/">Catálogo</Link>
+            {user ? <>
+              <Link to="/panel">Panel</Link>
+              <Link to="/historial">Historial</Link>
+              <Link to="/perfil">Perfil</Link>
+              {user.roles.includes("ADMIN") && <Link to="/admin/retos">Administrar retos</Link>}
+              <Button variant="ghost" size="sm" onClick={() => void signOut().catch(() => undefined)}>
+                Cerrar sesión
+              </Button>
+            </> : <Link to="/login">Iniciar sesión</Link>}
+          </nav>
 
-        <nav
-        aria-label="Navegación principal"
-        className="flex flex-wrap items-center justify-end gap-2"
-        >
-        <Link
-            to="/"
-            className="inline-flex min-h-11 items-center rounded-[0.65rem] px-3 text-sm font-semibold text-primary hover:bg-surface"
-        >
-            Catálogo
-        </Link>
-
-        {user ? <>
-          <Link to="/panel">Panel</Link>
-          <Link to="/historial">Historial</Link>
-          <Link to="/perfil">Perfil</Link>
-          {user.roles.includes("ADMIN") && <Link to="/admin/retos">Administrar retos</Link>}
-          <button type="button" onClick={() => void signOut().catch(() => undefined)}>Cerrar sesión</button>
-        </> : <Link to="/login">Iniciar sesión</Link>}
-        <div
-            className="inline-flex items-center gap-1 rounded-xl border border-lavender bg-surface p-1"
-            role="group"
-            aria-label="Idioma de los retos"
-        >
-            <button
-            type="button"
-            aria-label="Español"
-            aria-pressed={language === "ES"}
-            onClick={() => setLanguage("ES")}
-            className={`min-h-11 min-w-11 cursor-pointer rounded-lg px-2 text-sm font-semibold transition-colors ${
-                language === "ES"
-                ? "bg-primary text-white"
-                : "text-ink hover:bg-lavender"
-            }`}
-            >
-            ES
-            </button>
-
-            <button
-            type="button"
-            aria-label="Inglés"
-            aria-pressed={language === "EN"}
-            onClick={() => setLanguage("EN")}
-            className={`min-h-11 min-w-11 cursor-pointer rounded-lg px-2 text-sm font-semibold transition-colors ${
-                language === "EN"
-                ? "bg-primary text-white"
-                : "text-ink hover:bg-lavender"
-            }`}
-            >
-            EN
-            </button>
-        </div>
-        </nav>
-
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="inline-flex gap-1" role="group" aria-label="Idioma de los retos">
+              <Button aria-label="Español" size="sm" variant={language === "ES" ? "primary" : "secondary"}
+                aria-pressed={language === "ES"} onClick={() => setLanguage("ES")}>ES</Button>
+              <Button aria-label="Inglés" size="sm" variant={language === "EN" ? "primary" : "secondary"}
+                aria-pressed={language === "EN"} onClick={() => setLanguage("EN")}>EN</Button>
+            </div>
+            <Select label="Tema" value={theme} onChange={(event) => setTheme(event.target.value as Theme)}>
+              <option value="system">Sistema</option>
+              <option value="light">Claro</option>
+              <option value="dark">Oscuro</option>
+            </Select>
+          </div>
         </div>
       </header>
 
-      <main
-        id="contenido"
-        tabIndex={-1}
-        className="page-width main-content"
-      >
+      <main id="contenido" tabIndex={-1} ref={main} className="page-width main-content">
         <Outlet />
       </main>
     </>

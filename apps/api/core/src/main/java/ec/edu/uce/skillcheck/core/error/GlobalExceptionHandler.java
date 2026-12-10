@@ -1,5 +1,6 @@
 package ec.edu.uce.skillcheck.core.error;
 
+import ec.edu.uce.skillcheck.core.attempt.application.AudioStorageException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -59,6 +61,23 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleInvalidAttempt(
             InvalidAttemptException ex, HttpServletRequest request) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(PremiumPracticeRequiredException.class)
+    public ResponseEntity<ApiError> handlePremiumPracticeRequired(
+            PremiumPracticeRequiredException ex, HttpServletRequest request) {
+        return build(HttpStatus.FORBIDDEN, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(AudioStorageException.class)
+    public ResponseEntity<ApiError> handleAudioStorage(HttpServletRequest request) {
+        log.warn("Audio storage operation failed.");
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "Audio storage is temporarily unavailable.", request);
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiError> handleMissingMultipartPart(HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, "A required multipart part is missing.", request);
     }
 
     @ExceptionHandler(AuthenticationRequiredException.class)
@@ -138,13 +157,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<ApiError> handleDataAccess(DataAccessException ex, HttpServletRequest request) {
-        log.error("Data access failure on {}", request.getRequestURI(), ex);
+        log.error("Data access failure ({})", ex.getClass().getSimpleName());
         return build(HttpStatus.SERVICE_UNAVAILABLE, "The data store is temporarily unavailable.", request);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> handleUnexpected(Exception ex, HttpServletRequest request) {
-        log.error("Unexpected error on {}", request.getRequestURI(), ex);
+        log.error("Unexpected request failure ({})", ex.getClass().getSimpleName());
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.", request);
     }
 

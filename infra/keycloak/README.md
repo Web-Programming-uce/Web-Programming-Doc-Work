@@ -11,6 +11,7 @@
 | `keycloak-db` | `postgres:16-alpine`, Keycloak's own database. Volume `keycloak-db-data`. Only on the internal `identity` network. |
 | `keycloak` | `quay.io/keycloak/keycloak:26.8.2`, `start-dev --import-realm`. On `identity` (internal) **and** `ingress`, because a published port does not work on an `internal: true` network. Published on `127.0.0.1:8180`. |
 | `core-a`, `core-b` | Merged with `compose.yaml`: join `identity` (to reach `http://keycloak:8080`) and receive `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_JWK_SET_URI`, `KEYCLOAK_AUDIENCE`. Existing variables (`INSTANCE_ID`, datasource) are unchanged. |
+| `web` | The overlay supplies build-time OIDC values and sets the matching runtime issuer and CSP origin. |
 | `realm-skillcheck.json` | Realm `skillcheck`, imported at startup (mounted read-only). An existing realm is not overwritten on restart. |
 
 The Keycloak healthcheck queries `/health/ready` on management port 9000 with a bash `/dev/tcp` request, because the image has no `curl` or `wget`.
@@ -98,7 +99,7 @@ Google sign-in is **not configured or tested** in this change.
 
 Backend (WP-94) receives the three `KEYCLOAK_*` variables above from the overlay. Expected token contract: issuer `http://127.0.0.1:8180/realms/skillcheck`, `RS256` signature, `aud` contains `skillcheck-api`, roles in `realm_access.roles` (`USER`, `ADMIN`).
 
-Frontend (WP-101), documented here only:
+For a local Vite session without a web container, configure the same values in `apps/web/.env.local`:
 
 ```sh
 VITE_AUTH_MODE=oidc

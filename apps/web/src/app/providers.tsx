@@ -1,5 +1,6 @@
 
 import type { ReactNode } from "react";
+import { ThemeProvider } from "@skillcheck/ui";
 import { ToastRegion } from "../shared/errors/ToastRegion";
 import { AuthProvider } from "../features/auth/AuthProvider";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -14,11 +15,13 @@ export function AppProviders({
   children,
 }: AppProvidersProps) {
   return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>{children}</AuthProvider>
-        <ToastRegion />
-      </QueryClientProvider>
-    </ErrorBoundary>
+    <ThemeProvider>
+      <ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>{children}</AuthProvider>
+          <ToastRegion />
+        </QueryClientProvider>
+      </ErrorBoundary>
+    </ThemeProvider>
   );
 }

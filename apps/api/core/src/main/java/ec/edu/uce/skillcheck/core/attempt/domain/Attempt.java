@@ -78,9 +78,10 @@ public class Attempt {
     /**
      * Records a successful upload. Only a {@code CREATED} attempt accepts audio.
      */
-    public void audioUploaded(String objectKey, int durationMs) {
+    public void audioUploaded(String objectKey, int durationMs, Instant expiresAt) {
         this.audioObjectKey = objectKey;
         this.durationMs = durationMs;
+        this.expiresAt = expiresAt;
         this.status = AttemptStatus.UPLOADED;
         this.updatedAt = Instant.now();
     }

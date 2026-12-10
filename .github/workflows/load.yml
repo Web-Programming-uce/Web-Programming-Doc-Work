@@ -1,5 +1,7 @@
 name: Local gateway load tests
 on:
+  push:
+    branches: [qa]
   workflow_dispatch:
     inputs:
       script:
@@ -16,6 +18,13 @@ jobs:
   load:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        script: ${{ github.event_name == 'workflow_dispatch' && fromJSON(format('["{0}"]', inputs.script)) || fromJSON('["catalog-read","search","instance-balance","attempts-flow"]') }}
+    env:
+      SCRIPT: ${{ matrix.script }}
+      BASE_URL: ${{ inputs.base_url || 'http://127.0.0.1:8081' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,7 +32,7 @@ jobs:
           node-version: 24
       - run: node scripts/demo.mjs start
       - name: Start DEV identity and configure the core replicas
-        if: inputs.script == 'attempts-flow'
+        if: matrix.script == 'attempts-flow'
         run: |
           for var in KEYCLOAK_DB_PASSWORD KC_BOOTSTRAP_ADMIN_PASSWORD; do
             value=$(openssl rand -hex 24)
@@ -31,7 +40,7 @@ jobs:
             echo "$var=$value" >> "$GITHUB_ENV"
           done
       - name: Wait for the disposable realm
-        if: inputs.script == 'attempts-flow'
+        if: matrix.script == 'attempts-flow'
         env:
           KEYCLOAK_DB_NAME: keycloak
           KEYCLOAK_DB_USER: keycloak
@@ -39,9 +48,6 @@ jobs:
         run: |
           docker compose -p skillcheck-dev -f infra/compose.yaml -f infra/compose.identity.yaml up -d --wait --wait-timeout 240 keycloak core-a core-b
       - name: Measure the selected route
-        env:
-          SCRIPT: ${{ inputs.script }}
-          BASE_URL: ${{ inputs.base_url }}
         run: |
           mkdir -p tests/load/results
           if [[ "$SCRIPT" == attempts-flow ]]; then
@@ -55,8 +61,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: load-${{ inputs.script }}
+          name: load-${{ matrix.script }}-${{ github.sha }}
           path: tests/load/results/*.json
+          if-no-files-found: error
       - name: Remove the runner's disposable stack and volumes
         if: always()
         env:

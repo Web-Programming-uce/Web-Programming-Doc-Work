@@ -2,6 +2,7 @@ package ec.edu.uce.skillcheck.core.billing;
 
 import ec.edu.uce.skillcheck.core.error.InvalidWebhookException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Applies a verified billing event exactly once.
@@ -20,6 +21,7 @@ public class BillingService {
     /**
      * @return {@code processed}, {@code duplicate} or {@code ignored}
      */
+    @Transactional
     public String process(BillingEvent event) {
         if (event == null || event.id() == null || event.id().isBlank()
                 || event.type() == null || event.type().isBlank()) {

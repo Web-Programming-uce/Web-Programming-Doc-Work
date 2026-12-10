@@ -3,6 +3,7 @@ package ec.edu.uce.skillcheck.core.attempt.adapter.out.storage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import ec.edu.uce.skillcheck.core.attempt.application.AudioStorageException;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,6 +28,33 @@ class LocalAudioStorageAdapterTest {
 
         adapter.delete("attempts/user-1/attempt.webm");
         assertThat(stored).doesNotExist();
+    }
+
+    @Test
+    void rejectsAnOverwriteAndLeavesTheOriginalFile() throws Exception {
+        LocalAudioStorageAdapter adapter = new LocalAudioStorageAdapter(tempDir.toString());
+        String key = "attempts/attempt.webm";
+        adapter.store(key, new ByteArrayInputStream(new byte[] {1}), 1);
+
+        assertThatThrownBy(() -> adapter.store(key, new ByteArrayInputStream(new byte[] {2}), 1))
+                .isInstanceOf(AudioStorageException.class);
+
+        assertThat(Files.readAllBytes(tempDir.resolve(key))).containsExactly((byte) 1);
+        try (var files = Files.list(tempDir.resolve("attempts"))) {
+            assertThat(files.map(Path::getFileName).map(Path::toString)).containsExactly("attempt.webm");
+        }
+    }
+
+    @Test
+    void rejectsAnIncompleteStreamWithoutLeavingAnyFile() throws Exception {
+        LocalAudioStorageAdapter adapter = new LocalAudioStorageAdapter(tempDir.toString());
+
+        assertThatThrownBy(() -> adapter.store("attempts/attempt.webm", new ByteArrayInputStream(new byte[] {1}), 2))
+                .isInstanceOf(AudioStorageException.class);
+
+        try (var files = Files.list(tempDir.resolve("attempts"))) {
+            assertThat(files).isEmpty();
+        }
     }
 
     @Test

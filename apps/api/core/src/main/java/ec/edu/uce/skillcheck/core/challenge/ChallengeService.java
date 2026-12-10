@@ -70,10 +70,6 @@ public class ChallengeService {
         if (request.id() == null || request.id().isBlank()) {
             throw new InvalidRequestException("id is required when creating a challenge.");
         }
-        if (challengeRepository.existsById(request.id())) {
-            throw new DuplicateChallengeException(request.id());
-        }
-
         Challenge challenge = new Challenge(
                 request.id(),
                 request.title(),
@@ -83,7 +79,13 @@ public class ChallengeService {
                 orDefault(request.difficulty(), Difficulty.EASY),
                 orDefault(request.objective(), Objective.PRESENTATION),
                 true);
-        return ChallengeResponse.from(challengeRepository.save(challenge));
+        int inserted = challengeRepository.insertIfAbsent(challenge.getId(), challenge.getTitle(),
+                challenge.getDescription(), challenge.getLanguage(), challenge.getDurationSeconds(),
+                challenge.getDifficulty().name(), challenge.getObjective().name());
+        if (inserted == 0) {
+            throw new DuplicateChallengeException(request.id());
+        }
+        return ChallengeResponse.from(challenge);
     }
 
     @Transactional

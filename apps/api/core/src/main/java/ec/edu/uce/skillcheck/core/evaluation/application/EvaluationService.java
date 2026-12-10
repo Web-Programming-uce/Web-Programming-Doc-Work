@@ -16,14 +16,15 @@ import ec.edu.uce.skillcheck.core.evaluation.domain.FillerScorer;
 import ec.edu.uce.skillcheck.core.evaluation.domain.RankMapper;
 import ec.edu.uce.skillcheck.core.evaluation.domain.ScoreCalculator;
 import ec.edu.uce.skillcheck.core.evaluation.domain.SpeechRank;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
@@ -37,6 +38,10 @@ import org.springframework.stereotype.Service;
 public class EvaluationService {
 
     private static final Logger log = LoggerFactory.getLogger(EvaluationService.class);
+
+    private static final Duration UPLOAD_GRACE = Duration.ofSeconds(30);
+    private static final Duration PROCESSING_LEASE = Duration.ofMinutes(5);
+    private static final int RECOVERY_BATCH = 20;
 
     static final int MIN_WORDS = 20;
     static final double MIN_CONFIDENCE = 0.6;
@@ -72,30 +77,36 @@ public class EvaluationService {
         if (event == null || event.attemptId() == null) {
             return;
         }
-        UUID attemptId = event.attemptId();
+        evaluateIfClaimed(event.attemptId(), Instant.now().minus(PROCESSING_LEASE));
+    }
 
-        if (repository.scoreExists(attemptId)) {
-            return;
+    @Scheduled(fixedDelay = 30_000, initialDelay = 30_000)
+    public void recoverPendingAttempts() {
+        Instant now = Instant.now();
+        Instant staleProcessingBefore = now.minus(PROCESSING_LEASE);
+        for (UUID id : repository.findRecoverable(now.minus(UPLOAD_GRACE), staleProcessingBefore, RECOVERY_BATCH)) {
+            evaluateIfClaimed(id, staleProcessingBefore);
         }
-        Optional<AttemptSnapshot> found = repository.findAttempt(attemptId);
-        if (found.isEmpty()) {
-            return;
-        }
-        AttemptSnapshot attempt = found.get();
-        if (attempt.status() != AttemptStatus.UPLOADED && attempt.status() != AttemptStatus.PROCESSING) {
-            return;
-        }
-        if (attempt.audioObjectKey() == null || attempt.durationMs() == null) {
-            transition(attempt, AttemptStatus.FAILED, 100);
-            return;
-        }
+    }
 
-        transition(attempt, AttemptStatus.PROCESSING, 50);
+    private void evaluateIfClaimed(UUID id, Instant staleProcessingBefore) {
+        repository.claim(id, staleProcessingBefore).ifPresent(this::evaluateClaim);
+    }
+
+    private void evaluateClaim(AttemptSnapshot attempt) {
+        publish(attempt, AttemptStatus.PROCESSING, 50);
         try {
-            evaluate(attempt);
+            var existingScore = repository.findScore(attempt.id());
+            if (existingScore.isPresent()) {
+                finishScore(attempt, existingScore.get());
+            } else if (attempt.audioObjectKey() == null || attempt.durationMs() == null) {
+                finish(attempt, AttemptStatus.FAILED);
+            } else {
+                evaluate(attempt);
+            }
         } catch (RuntimeException ex) {
-            log.error("Evaluation failed for one attempt; no score was stored.");
-            transition(attempt, AttemptStatus.FAILED, 100);
+            log.error("Evaluation did not complete for one attempt.");
+            finish(attempt, AttemptStatus.FAILED);
         }
     }
 
@@ -104,7 +115,7 @@ public class EvaluationService {
                 speechToText.transcribe(attempt.audioObjectKey(), attempt.language());
 
         if (isNotReliable(transcription)) {
-            transition(attempt, AttemptStatus.REVIEW_REQUIRED, 100);
+            finish(attempt, AttemptStatus.REVIEW_REQUIRED);
             return;
         }
 
@@ -138,8 +149,7 @@ public class EvaluationService {
                 clarity,
                 Instant.now());
 
-        repository.saveScore(score);
-        transition(attempt, AttemptStatus.SCORED, 100);
+        finishScore(attempt, score);
     }
 
     private static boolean isNotReliable(SpeechToTextPort.SpeechToTextResult transcription) {
@@ -150,8 +160,19 @@ public class EvaluationService {
                 || transcription.confidence() < MIN_CONFIDENCE;
     }
 
-    private void transition(AttemptSnapshot attempt, AttemptStatus status, int progress) {
-        repository.updateStatus(attempt.id(), status);
+    private void finishScore(AttemptSnapshot attempt, ScoreRecord score) {
+        if (repository.finishScore(attempt, score)) {
+            publish(attempt, AttemptStatus.SCORED, 100);
+        }
+    }
+
+    private void finish(AttemptSnapshot attempt, AttemptStatus status) {
+        if (repository.finish(attempt, status)) {
+            publish(attempt, status, 100);
+        }
+    }
+
+    private void publish(AttemptSnapshot attempt, AttemptStatus status, int progress) {
         eventPublisher.publishEvent(new AttemptStatusChangedEvent(
                 attempt.id(), attempt.userId(), status, progress));
     }

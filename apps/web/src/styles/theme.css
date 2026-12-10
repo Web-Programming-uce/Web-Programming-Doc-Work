@@ -1,11 +1,4 @@
 @import "tailwindcss";
-
-@theme {
-  --color-primary: #5034B5;
-  --color-secondary: #8065DC;
-  --color-lavender: #E8DDFB;
-  --color-surface: #F3ECFF;
-  --color-ink: #21165A;
-  --color-success: #21866B;
-  --color-accent: #F2995B;
-}
+@import "@skillcheck/ui/tailwind-theme.css";
+@import "@skillcheck/ui/fonts.css";
+@import "@skillcheck/ui/components.css";

@@ -169,12 +169,18 @@ Its Nginx configuration uses the Compose `gateway` service for same-origin API c
 
 See the [infrastructure runbook](../../infra/README.md) for the registry overlay.
 
+## Authentication and build environments
+
+Set `VITE_DEPLOYMENT_ENV` explicitly for shared environments. QA and production require `VITE_AUTH_MODE=oidc`, a TLS `VITE_OIDC_AUTHORITY` and a public `VITE_OIDC_CLIENT_ID`. The web build uses relative API URLs by default. Register the exact callback and logout URLs with the identity administrator. Browser OAuth tokens are kept in memory and the PKCE transaction state is cleared after processing the callback. Mock authentication runs only on the Vite development server.
+
+The page executes the shared `theme-init.js` before the application module. Its same-origin URL works with `script-src 'self'`.
+
 ## Native builds
 
-Set `VITE_API_BASE_URL` to the approved Gateway origin before building the native bundle.
+Set `VITE_CLIENT_PLATFORM` and the approved `VITE_API_BASE_URL` before building the native bundle. Android development can use the documented emulator debug origin. Protected Android and Windows builds require HTTPS and use their respective native OAuth adapters with the system browser. Provision a public client for each platform. Build assets and the native package with identical issuer and client ID settings. A platform mismatch disables authentication instead of invoking a browser adapter inside a WebView.
 
 Capacitor copies `apps/web/dist` and Tauri builds it through its wrapper.
 
 Gateway must allow the exact WebView origin.
 
-Follow the [Android build instructions](../mobile/README.md) and [Windows build instructions](../desktop/README.md) for platform-specific requirements.
+Follow the [Android build instructions](../mobile/README.md) and [Windows build instructions](../desktop/README.md) for platform-specific requirements. [QA integration runbook](../../docs/workflow/SPRINT3_QA_INTEGRATION.md)

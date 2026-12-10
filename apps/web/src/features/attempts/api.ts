@@ -1,4 +1,5 @@
 import { apiFetch } from "../../shared/api/http";
+import type { Rank } from "@skillcheck/shared/rank";
 
 export const attemptStatuses = ["CREATED", "UPLOADED", "PROCESSING", "SCORED", "REVIEW_REQUIRED", "FAILED"] as const;
 export type AttemptStatus = typeof attemptStatuses[number];
@@ -21,6 +22,29 @@ export interface AttemptSummary {
 export interface Attempt extends AttemptSummary {
   updatedAt: string;
   expiresAt: string;
+  score?: AttemptScore;
+}
+
+export interface AttemptScore {
+  total: number;
+  rank: Uppercase<Rank>;
+  duration: { score: number; seconds: number | null };
+  fillers: {
+    score: number;
+    per100Words: number;
+    wordCount: number;
+    confirmed: { word: string; count: number }[];
+  };
+  clarity: {
+    score: number;
+    mainIdea: number;
+    example: number;
+    closing: number;
+    evidence: { criterion: string; span: string }[];
+  };
+  transcript: string;
+  tip: string;
+  methodology: { stt: string; llm: string; promptVersion: string; rubricVersion: string };
 }
 
 export interface Page<T> {

@@ -6,7 +6,7 @@ test.beforeEach(async ({page}) => {
   await login(page);
   await page.goto('/#/retos/intro/grabar');
 });
-test('consent gates microphone access and denial is explained @pending-ui', async ({page,context}) => {
+test('consent gates microphone access and denial is explained', async ({page,context}) => {
   await context.clearPermissions();
   await page.evaluate(() => {
     navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Denied','NotAllowedError'); };
@@ -17,7 +17,7 @@ test('consent gates microphone access and denial is explained @pending-ui', asyn
   await permit.click();
   await expect(page.getByText('No pudimos acceder al micrófono',{exact:false})).toBeVisible();
 });
-test('retries audio for the same attempt @pending-ui', async ({page}) => {
+test('retries audio for the same attempt', async ({page}) => {
   const keys: (string | undefined)[] = [];
   let uploads = 0;
   await page.route('**/api/v1/attempts', route => {

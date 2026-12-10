@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { NetworkError, TimeoutError } from "../../shared/api/http";
+import { ApiClientError, NetworkError, TimeoutError } from "../../shared/api/http";
 import { uploadWithProgress } from "../../shared/api/uploadWithProgress";
 import type { AudioRecording } from "../recording/media/audioRecorder";
 import { getAttempt, type AttemptStatus } from "./api";
@@ -14,6 +14,11 @@ function wait(delay: number, signal: AbortSignal) {
     }, delay);
     signal.addEventListener("abort", abort, { once: true });
   });
+}
+
+function isAmbiguousUpload(error: unknown) {
+  return error instanceof NetworkError || error instanceof TimeoutError ||
+    error instanceof ApiClientError && (error.status === 409 || error.status >= 500);
 }
 
 export function useUploadAudio() {
@@ -34,11 +39,12 @@ export function useUploadAudio() {
             `/attempts/${encodeURIComponent(id)}/audio`, payload, signal, onProgress,
           );
         } catch (error) {
-          if (!(error instanceof NetworkError || error instanceof TimeoutError)) throw error;
+          if (!isAmbiguousUpload(error) || signal.aborted) throw error;
           if (delay !== null) await wait(delay, signal);
+          // Check the owned durable state after a lost response before resending audio.
           const current = await getAttempt(id, signal);
           if (current.status !== "CREATED") return current;
-          if (delay === null || error instanceof TimeoutError) throw error;
+          if (delay === null) throw error;
           onProgress(0);
         }
       }

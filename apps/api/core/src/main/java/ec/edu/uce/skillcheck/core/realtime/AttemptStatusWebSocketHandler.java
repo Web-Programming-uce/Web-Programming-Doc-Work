@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import ec.edu.uce.skillcheck.core.attempt.domain.AttemptStatusChangedEvent;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -16,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Component;
@@ -44,8 +47,9 @@ public class AttemptStatusWebSocketHandler extends TextWebSocketHandler {
 
     private final ObjectMapper objectMapper;
     private final JwtDecoder jwtDecoder;
+    private final Clock clock;
     private final Map<String, WebSocketSession> sessions = new ConcurrentHashMap<>();
-    private final Map<String, String> userBySession = new ConcurrentHashMap<>();
+    private final Map<String, SessionIdentity> authenticationBySession = new ConcurrentHashMap<>();
     private final Map<String, ScheduledFuture<?>> authTimeouts = new ConcurrentHashMap<>();
     private final ScheduledExecutorService scheduler =
             Executors.newSingleThreadScheduledExecutor(runnable -> {
@@ -54,6 +58,8 @@ public class AttemptStatusWebSocketHandler extends TextWebSocketHandler {
                 return thread;
             });
 
+    private record SessionIdentity(String subject, Instant expiresAt) {}
+
     @Autowired
     public AttemptStatusWebSocketHandler(
             ObjectMapper objectMapper, ObjectProvider<JwtDecoder> jwtDecoderProvider) {
@@ -61,8 +67,13 @@ public class AttemptStatusWebSocketHandler extends TextWebSocketHandler {
     }
 
     AttemptStatusWebSocketHandler(ObjectMapper objectMapper, JwtDecoder jwtDecoder) {
+        this(objectMapper, jwtDecoder, Clock.systemUTC());
+    }
+
+    AttemptStatusWebSocketHandler(ObjectMapper objectMapper, JwtDecoder jwtDecoder, Clock clock) {
         this.objectMapper = objectMapper;
         this.jwtDecoder = jwtDecoder;
+        this.clock = clock;
     }
 
     @Override
@@ -74,7 +85,7 @@ public class AttemptStatusWebSocketHandler extends TextWebSocketHandler {
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) {
-        if (userBySession.containsKey(session.getId())) {
+        if (authenticationBySession.containsKey(session.getId())) {
             return;
         }
         JsonNode payload;
@@ -85,18 +96,27 @@ public class AttemptStatusWebSocketHandler extends TextWebSocketHandler {
             return;
         }
 
-        if (!"auth".equals(payload.path("type").asText())) {
+        if (payload == null || !"auth".equals(payload.path("type").asText())) {
             closeUnauthorized(session);
             return;
         }
-        String subject = verify(payload.path("token").asText(null));
-        if (subject == null) {
+        Jwt token = verify(payload.path("token").asText(null));
+        if (token == null || token.getSubject() == null || token.getSubject().isBlank()
+                || token.getExpiresAt() == null || !clock.instant().isBefore(token.getExpiresAt())) {
             closeUnauthorized(session);
             return;
         }
 
-        userBySession.put(session.getId(), subject);
-        cancelTimeout(session.getId());
+        synchronized (session) {
+            if (sessions.get(session.getId()) != session || !session.isOpen()) {
+                return;
+            }
+            authenticationBySession.put(session.getId(), new SessionIdentity(token.getSubject(), token.getExpiresAt()));
+            cancelTimeout(session.getId());
+            long remainingMillis = Duration.between(clock.instant(), token.getExpiresAt()).toMillis();
+            authTimeouts.put(session.getId(), scheduler.schedule(() -> closeUnauthorized(session),
+                    remainingMillis, TimeUnit.MILLISECONDS));
+        }
     }
 
     /**
@@ -115,8 +135,17 @@ public class AttemptStatusWebSocketHandler extends TextWebSocketHandler {
         }
 
         for (Map.Entry<String, WebSocketSession> entry : sessions.entrySet()) {
-            if (event.userId().equals(userBySession.get(entry.getKey()))) {
-                send(entry.getValue(), json);
+            WebSocketSession session = entry.getValue();
+            synchronized (session) {
+                SessionIdentity identity = authenticationBySession.get(entry.getKey());
+                if (identity == null) {
+                    continue;
+                }
+                if (!clock.instant().isBefore(identity.expiresAt())) {
+                    closeUnauthorized(session);
+                } else if (event.userId().equals(identity.subject())) {
+                    send(session, json);
+                }
             }
         }
     }
@@ -124,7 +153,7 @@ public class AttemptStatusWebSocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         sessions.remove(session.getId());
-        userBySession.remove(session.getId());
+        authenticationBySession.remove(session.getId());
         cancelTimeout(session.getId());
     }
 
@@ -139,30 +168,35 @@ public class AttemptStatusWebSocketHandler extends TextWebSocketHandler {
         scheduler.shutdownNow();
     }
 
-    private String verify(String token) {
+    private Jwt verify(String token) {
         if (jwtDecoder == null || token == null || token.isBlank()) {
             return null;
         }
         try {
-            return jwtDecoder.decode(token).getSubject();
+            return jwtDecoder.decode(token);
         } catch (JwtException | IllegalArgumentException ex) {
             return null;
         }
     }
 
     private void closeIfUnauthenticated(WebSocketSession session) {
-        if (!userBySession.containsKey(session.getId())) {
-            closeUnauthorized(session);
+        synchronized (session) {
+            if (!authenticationBySession.containsKey(session.getId())) {
+                closeUnauthorized(session);
+            }
         }
     }
 
     private void closeUnauthorized(WebSocketSession session) {
-        try {
-            if (session.isOpen()) {
-                session.close(UNAUTHORIZED);
+        synchronized (session) {
+            afterConnectionClosed(session, UNAUTHORIZED);
+            try {
+                if (session.isOpen()) {
+                    session.close(UNAUTHORIZED);
+                }
+            } catch (IOException ex) {
+                log.debug("A WebSocket session was already closed.");
             }
-        } catch (IOException ex) {
-            log.debug("A WebSocket session was already closed.");
         }
     }
 
@@ -171,9 +205,7 @@ public class AttemptStatusWebSocketHandler extends TextWebSocketHandler {
             if (!session.isOpen()) {
                 return;
             }
-            synchronized (session) {
-                session.sendMessage(new TextMessage(json));
-            }
+            session.sendMessage(new TextMessage(json));
         } catch (IOException ex) {
             log.warn("A status message could not be delivered to one session.");
             closeUnauthorized(session);

@@ -9,8 +9,7 @@ import jakarta.validation.constraints.Size;
 /**
  * Body accepted by the administrative challenge endpoints.
  *
- * <p>The {@code id} is only used on create: it is optional and, when present, must match the
- * slug pattern. Updates always take the identifier from the path.</p>
+ * <p>Creation requires {@code id} and its slug pattern. Updates take the identifier from the path.</p>
  */
 public record ChallengeRequest(
         @Pattern(regexp = "^[a-z0-9-]{3,64}$", message = "must be a lowercase slug of 3 to 64 characters")

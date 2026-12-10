@@ -34,6 +34,16 @@ public class AttemptPersistenceAdapter implements AttemptPersistencePort {
     }
 
     @Override
+    public Optional<Attempt> findOwnedForUpdate(String userId, UUID id) {
+        return repository.findByUserIdAndId(userId, id);
+    }
+
+    @Override
+    public Optional<Attempt> findForUpdate(UUID id) {
+        return repository.findForUpdate(id);
+    }
+
+    @Override
     public Optional<Attempt> findByUserIdAndIdempotencyKey(String userId, UUID idempotencyKey) {
         return repository.findByUserIdAndIdempotencyKey(userId, idempotencyKey);
     }
@@ -51,6 +61,7 @@ public class AttemptPersistenceAdapter implements AttemptPersistencePort {
 
     @Override
     public List<Attempt> findWithExpiredAudio(Instant now) {
-        return repository.findAllByAudioObjectKeyIsNotNullAndExpiresAtBefore(now);
+        return repository.findAllByAudioObjectKeyIsNotNullAndExpiresAtBeforeAndStatusInOrderByIdAsc(
+                now, List.of(AttemptStatus.SCORED, AttemptStatus.REVIEW_REQUIRED, AttemptStatus.FAILED));
     }
 }

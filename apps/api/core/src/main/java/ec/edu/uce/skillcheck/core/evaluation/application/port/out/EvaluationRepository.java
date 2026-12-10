@@ -1,6 +1,8 @@
 package ec.edu.uce.skillcheck.core.evaluation.application.port.out;
 
 import ec.edu.uce.skillcheck.core.attempt.domain.AttemptStatus;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -10,11 +12,13 @@ import java.util.UUID;
  */
 public interface EvaluationRepository {
 
-    Optional<AttemptSnapshot> findAttempt(UUID attemptId);
+    Optional<AttemptSnapshot> claim(UUID attemptId, Instant staleProcessingBefore);
 
-    void updateStatus(UUID attemptId, AttemptStatus status);
+    List<UUID> findRecoverable(Instant uploadedBefore, Instant processingBefore, int limit);
 
-    boolean scoreExists(UUID attemptId);
+    boolean finish(AttemptSnapshot attempt, AttemptStatus status);
 
-    void saveScore(ScoreRecord score);
+    boolean finishScore(AttemptSnapshot attempt, ScoreRecord score);
+
+    Optional<ScoreRecord> findScore(UUID attemptId);
 }

@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import messages from "@skillcheck/shared/i18n/es.json";
 import { Button, Checkbox } from "@skillcheck/ui";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -34,7 +35,7 @@ export function ConsentForm({ busy, locked = false, canRequest, onConsentChange,
         <Checkbox
           {...field}
           disabled={locked}
-          label="Acepto que mi voz se grabe para recibir retroalimentación"
+          label={messages.privacy.recordingConsent}
           error={errors.consent?.message}
           onChange={(event) => {
             void field.onChange(event);

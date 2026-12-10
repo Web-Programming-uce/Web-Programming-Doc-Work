@@ -1,10 +1,15 @@
 # Apply with compose.yaml and an explicit QA or PROD project name.
-x-db-credentials: &db-credentials
+x-core-settings: &core-settings
+  SKILLCHECK_ENV: ${SKILLCHECK_ENV:?Set qa or production}
   SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set the environment database name}
   SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:?Set the environment database user}
   SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set the environment database password}
+  FLYWAY_ALLOW_OUT_OF_ORDER: ${FLYWAY_ALLOW_OUT_OF_ORDER:-false}
   AUDIO_STORAGE_PATH: /data/audio
-  WEBSOCKET_ALLOWED_ORIGINS: ${WEBSOCKET_ALLOWED_ORIGINS:?Set approved WebSocket origins (same as GATEWAY_ALLOWED_ORIGINS)}
+  WEBSOCKET_ALLOWED_ORIGINS: ${GATEWAY_ALLOWED_ORIGINS:?Set approved native WebView and ingress origins}
+  KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:?Set the exact HTTPS issuer}
+  KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:?Set the reachable HTTPS JWKS endpoint}
+  KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:?Set the API audience}
 
 services:
   postgres:
@@ -17,14 +22,16 @@ services:
     build: !reset null
     image: ${CORE_IMAGE:?Load the core digest reference from the approved manifest}
     pull_policy: always
-    environment: *db-credentials
+    environment: *core-settings
+    networks: [oidc-egress]
     volumes:
       - audio-data:/data/audio
 
   core-b:
     image: ${CORE_IMAGE:?Load the core digest reference from the approved manifest}
     pull_policy: always
-    environment: *db-credentials
+    environment: *core-settings
+    networks: [oidc-egress]
     volumes:
       - audio-data:/data/audio
 
@@ -40,8 +47,17 @@ services:
     build: !reset null
     image: ${WEB_IMAGE:?Load the web digest reference from the approved manifest}
     pull_policy: always
+    environment:
+      SKILLCHECK_ENV: ${SKILLCHECK_ENV:?Set qa or production}
+      SKILLCHECK_CSP_OIDC_ORIGIN: ${SKILLCHECK_CSP_OIDC_ORIGIN:?Set the issuer HTTPS origin}
+      SKILLCHECK_CSP_WS_ORIGINS: wss://${SKILLCHECK_PUBLIC_HOST:?Set the approved HTTPS ingress host and optional port}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:?Set the same HTTPS issuer used by Core}
     ports: !override
       - "127.0.0.1:${WEB_PORT:?Set an isolated host ingress port}:80"
 
 volumes:
   audio-data:
+
+networks:
+  # The resource servers need HTTPS access to the external issuer's JWKS, with no host port.
+  oidc-egress:
