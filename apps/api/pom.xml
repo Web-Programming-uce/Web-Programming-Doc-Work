@@ -23,7 +23,31 @@
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <!--
+          Spring Boot 3.5.16 still ships patch levels affected by published CVEs.
+          Override the managed versions here so both modules build with the
+          fixed patch releases from the same minor lines. Remove an entry once
+          Spring Boot's BOM already manages the fixed version.
+        -->
+        <tomcat.version>10.1.63</tomcat.version>
+        <netty.version>4.1.139.Final</netty.version>
+        <postgresql.version>42.7.15</postgresql.version>
+        <jackson-bom.version>2.21.9</jackson-bom.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!--
+              spring-cloud-starter pulls Bouncy Castle transitively; 1.80.2 is
+              affected by CVE-2026-8763 and CVE-2026-13506.
+            -->
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>1.87</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <modules>
         <module>core</module>

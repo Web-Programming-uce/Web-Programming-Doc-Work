@@ -26,6 +26,21 @@
 
         </activity>
 
+        <activity
+            android:name=".OAuthRedirectActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <!-- A private-use OAuth URI has no host. The receiver checks the exact path. -->
+                <data android:scheme="edu.uce.skillcheck.mobile" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -40,4 +55,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Oral challenges record audio in the WebView (getUserMedia). Capacitor requests the runtime
+         permission when the page asks for the microphone. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Not required, so devices without a microphone can still install the app and read results. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 </manifest>

@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${BI_DB_PASSWORD:?}
+      POSTGRES_DB: skillcheck
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d skillcheck"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  grafana:
+    image: grafana/grafana-oss:11.6.5
+    ports: ["127.0.0.1:3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      BI_DB_ADDRESS: ${BI_DB_ADDRESS:-postgres:5432}
+      BI_DATABASE: ${BI_DATABASE:-skillcheck}
+      BI_SSLMODE: ${BI_SSLMODE:-disable}
+      BI_READER_PASSWORD: ${BI_READER_PASSWORD:?}
+    volumes:
+      - ./bi/grafana/provisioning:/etc/grafana/provisioning:ro
+    networks: [data, ingress]
+volumes:
+  db:
+networks:
+  data:
+    internal: true
+  ingress: {}

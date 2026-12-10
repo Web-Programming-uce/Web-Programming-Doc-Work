@@ -1,0 +1,179 @@
+{
+  "uid": "skillcheck",
+  "title": "SkillCheck",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30d/d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Attempts per day",
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "skillcheck-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "skillcheck-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "select day::timestamptz as time, sum(attempts)::float as attempts from bi.v_attempts_daily where $__timeFilter(day) group by day order by day"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Average score by language",
+      "type": "barchart",
+      "datasource": {
+        "type": "postgres",
+        "uid": "skillcheck-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "skillcheck-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select language,avg(total)::float as score from bi.v_score_components where $__timeFilter(day) group by language"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Fillers per 100 words",
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "skillcheck-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "skillcheck-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "time_series",
+          "rawSql": "select day::timestamptz as time,fillers_per_100::float as value,language as metric from bi.v_filler_per_language where $__timeFilter(day) order by day"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Funnel and drop-off (%)",
+      "type": "table",
+      "datasource": {
+        "type": "postgres",
+        "uid": "skillcheck-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "skillcheck-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select label,attempts,drop_off_pct from bi.v_funnel order by stage"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Review and failure rates (%)",
+      "type": "table",
+      "datasource": {
+        "type": "postgres",
+        "uid": "skillcheck-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "skillcheck-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select day,language,review_pct,failed_pct from bi.v_failure_rate where $__timeFilter(day) order by day desc,language"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Rank distribution",
+      "type": "barchart",
+      "datasource": {
+        "type": "postgres",
+        "uid": "skillcheck-pg"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "skillcheck-pg"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "select rank,sum(attempts)::float as attempts from bi.v_rank_distribution group by rank order by min(array_position(array['IRON','BRONZE','SILVER','GOLD','PLATINUM','DIAMOND'],rank::text))"
+        }
+      ]
+    }
+  ]
+}

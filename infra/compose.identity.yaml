@@ -1,0 +1,92 @@
+# WP-104 identity overlay: Keycloak (OIDC authority) for DEV only.
+# Apply on top of compose.yaml:
+#   docker compose -f infra/compose.yaml -f infra/compose.identity.yaml --env-file infra/.env up -d
+# Not for QA or PROD: Keycloak runs in start-dev mode over plain HTTP.
+# See infra/keycloak/README.md.
+
+services:
+  keycloak-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${KEYCLOAK_DB_NAME:?Set KEYCLOAK_DB_NAME in infra/.env}
+      POSTGRES_USER: ${KEYCLOAK_DB_USER:?Set KEYCLOAK_DB_USER in infra/.env}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Set KEYCLOAK_DB_PASSWORD in infra/.env}
+    networks: [identity]
+    volumes:
+      - keycloak-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      start_period: 20s
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    command: [start-dev, --import-realm]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/${KEYCLOAK_DB_NAME:?Set KEYCLOAK_DB_NAME in infra/.env}
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER:?Set KEYCLOAK_DB_USER in infra/.env}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Set KEYCLOAK_DB_PASSWORD in infra/.env}
+      # Public URL seen by browsers; it becomes the "iss" claim of every token.
+      KC_HOSTNAME: http://127.0.0.1:${KEYCLOAK_PORT:-8180}
+      # Lets containers use http://keycloak:8080 for backchannel calls (JWKS)
+      # while tokens keep the public issuer above.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?Set KC_BOOTSTRAP_ADMIN_USERNAME in infra/.env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?Set KC_BOOTSTRAP_ADMIN_PASSWORD in infra/.env}
+    volumes:
+      - ./keycloak/realm-skillcheck.json:/opt/keycloak/data/import/realm-skillcheck.json:ro
+    # "identity" is internal; "ingress" is required for the published host port.
+    networks: [identity, ingress]
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    healthcheck:
+      # The image has no curl/wget: query the management port with bash /dev/tcp.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      start_period: 90s
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  # Merged with compose.yaml: adds the identity network and resource-server
+  # settings without replacing INSTANCE_ID or the datasource variables.
+  core-a:
+    networks: [identity]
+    environment: &keycloak-resource-server
+      KEYCLOAK_ISSUER_URI: http://127.0.0.1:${KEYCLOAK_PORT:-8180}/realms/skillcheck
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/skillcheck/protocol/openid-connect/certs
+      KEYCLOAK_AUDIENCE: skillcheck-api
+
+  core-b:
+    networks: [identity]
+    environment: *keycloak-resource-server
+
+  web:
+    build:
+      args:
+        VITE_AUTH_MODE: oidc
+        VITE_OIDC_AUTHORITY: http://127.0.0.1:${KEYCLOAK_PORT:-8180}/realms/skillcheck
+        VITE_OIDC_CLIENT_ID: skillcheck-web
+    environment:
+      KEYCLOAK_ISSUER_URI: http://127.0.0.1:${KEYCLOAK_PORT:-8180}/realms/skillcheck
+      SKILLCHECK_CSP_OIDC_ORIGIN: http://127.0.0.1:${KEYCLOAK_PORT:-8180}
+
+networks:
+  identity:
+    internal: true
+
+volumes:
+  keycloak-db-data:

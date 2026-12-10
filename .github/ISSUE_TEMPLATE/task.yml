@@ -1,0 +1,39 @@
+name: Sprint task
+description: Define an independently verifiable contribution.
+title: "[WP-XX] "
+body:
+  - type: textarea
+    id: role
+    attributes:
+      label: Role
+      description: 'Contributor and role'
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files to touch
+      description: 'List the owned paths'
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Affected contract
+      description: 'Name the endpoint, schema or interface, or explain why none changes'
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Verifiable acceptance criterion
+      description: 'Give the command or observable result'
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: 'Write "none" or list each dependency and why it is needed'
+    validations:
+      required: true

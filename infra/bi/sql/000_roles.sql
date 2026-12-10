@@ -1,0 +1,7 @@
+BEGIN;
+SELECT 'CREATE ROLE bi_reader LOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname='bi_reader') \gexec
+ALTER ROLE bi_reader PASSWORD :'reader_password';
+CREATE SCHEMA IF NOT EXISTS bi;
+REVOKE ALL ON SCHEMA bi FROM PUBLIC;
+GRANT USAGE ON SCHEMA bi TO bi_reader;
+COMMIT;

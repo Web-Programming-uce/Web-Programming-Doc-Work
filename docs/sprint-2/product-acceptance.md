@@ -6,7 +6,7 @@ Record the SHA, approved HTTPS ingress, devices, CI run and artifact links for e
 
 | Platform or area | Evidence required | Status at recovery |
 | --- | --- | --- |
-| Web | Build React, open the approved ingress, load the Spanish challenge catalog through same-origin `/api/v1/challenges`, and verify error behavior. | Pending shared React integration. |
+| Web | Build React, open the approved ingress, load the Spanish challenge catalog through same-origin `/api/v1/challenges`, and verify error behavior. | Shared React catalog integrated on develop. Evidence from the approved ingress and product acceptance are pending. |
 | Android | Sync the shared output, assemble APK, record CI artifact and device/OS, launch, and load the real catalog against QA HTTPS. Verify the normal build rejects cleartext. | Native project generated. Shared bundle, APK and device evidence pending. |
 | Windows desktop | Build and launch Tauri with the shared React bundle. Record executable artifact, Windows/WebView2 versions and a real catalog request to QA HTTPS. | DEV placeholder CI passed in WP-90. Shared UI and connectivity pending. |
 | Gateway and replicas | Verify the approved ingress returns exactly three schema-valid Spanish challenges, and observe `core-a` and `core-b` over at least ten requests. | Pending QA deployment and external verification. |

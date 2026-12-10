@@ -2,6 +2,9 @@
   "appId": "edu.uce.skillcheck.mobile",
   "appName": "SkillCheck",
   "webDir": "../web/dist",
+  "android": {
+    "loggingBehavior": "none"
+  },
   "server": {
     "hostname": "localhost",
     "androidScheme": "https"

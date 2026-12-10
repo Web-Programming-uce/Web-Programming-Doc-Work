@@ -211,4 +211,6 @@ Track work and review evidence in [Jira](https://uce-group-webprogramming.atlass
 
 ## Known limitations and roadmap
 
+For the Sprint 3 candidate, see the [QA integration runbook](docs/workflow/SPRINT3_QA_INTEGRATION.md) for OIDC environment inputs, PostgreSQL upgrade controls and separate mocked and real-stack evidence.
+
 Verify the integrated Docker build, Android APK and Windows executable against the approved gateway, then publish and deploy the reviewed QA candidate. Production acceptance, multi-host availability and the remaining R01–R26 capabilities need separate implementation and evidence.

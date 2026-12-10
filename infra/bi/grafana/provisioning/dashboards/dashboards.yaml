@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: SkillCheck
+    type: file
+    options:
+      path: ${GF_PATHS_PROVISIONING}/dashboards

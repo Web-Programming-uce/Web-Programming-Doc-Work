@@ -1,0 +1,56 @@
+@import "./tokens.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-ui-background: var(--sc-color-background);
+  --color-ui-surface: var(--sc-color-surface);
+  --color-ui-surface-raised: var(--sc-color-surface-raised);
+  --color-ui-text: var(--sc-color-text);
+  --color-ui-text-muted: var(--sc-color-text-muted);
+  --color-ui-divider: var(--sc-color-divider);
+  --color-ui-control-border: var(--sc-color-control-border);
+  --color-ui-primary: var(--sc-color-primary);
+  --color-ui-on-primary: var(--sc-color-on-primary);
+  --color-ui-primary-hover: var(--sc-color-primary-hover);
+  --color-ui-primary-active: var(--sc-color-primary-active);
+  --color-ui-secondary: var(--sc-color-secondary);
+  --color-ui-link: var(--sc-color-link);
+  --color-ui-focus: var(--sc-color-focus);
+  --color-ui-success: var(--sc-color-success);
+  --color-ui-success-text: var(--sc-color-success-text);
+  --color-ui-accent: var(--sc-color-accent);
+  --color-ui-on-accent: var(--sc-color-on-accent);
+  --color-ui-accent-text: var(--sc-color-accent-text);
+  --color-ui-danger: var(--sc-color-danger);
+  --color-ui-danger-hover: var(--sc-color-danger-hover);
+  --color-ui-danger-active: var(--sc-color-danger-active);
+  --color-ui-on-danger: var(--sc-color-on-danger);
+  --color-ui-danger-text: var(--sc-color-danger-text);
+  --color-ui-disabled: var(--sc-color-disabled);
+  --color-ui-on-disabled: var(--sc-color-on-disabled);
+
+  --font-ui: var(--sc-font-sans);
+  --font-weight-ui-regular: var(--sc-font-weight-regular);
+  --font-weight-ui-semibold: var(--sc-font-weight-semibold);
+  --font-weight-ui-bold: var(--sc-font-weight-bold);
+  --text-ui-sm: var(--sc-font-size-sm);
+  --text-ui-base: var(--sc-font-size-base);
+  --text-ui-lg: var(--sc-font-size-lg);
+  --text-ui-xl: var(--sc-font-size-xl);
+  --leading-ui-body: var(--sc-leading-body);
+  --leading-ui-heading: var(--sc-leading-heading);
+
+  --spacing-ui-xs: var(--sc-space-xs);
+  --spacing-ui-sm: var(--sc-space-sm);
+  --spacing-ui-md: var(--sc-space-md);
+  --spacing-ui-lg: var(--sc-space-lg);
+  --spacing-ui-xl: var(--sc-space-xl);
+  --spacing-ui-target: var(--sc-min-target-size);
+  --radius-ui-sm: var(--sc-radius-sm);
+  --radius-ui-md: var(--sc-radius-md);
+  --radius-ui-lg: var(--sc-radius-lg);
+  --radius-ui-pill: var(--sc-radius-pill);
+  --shadow-ui-sm: var(--sc-shadow-sm);
+  --shadow-ui-md: var(--sc-shadow-md);
+}

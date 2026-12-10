@@ -8,7 +8,10 @@ public record ChallengeResponse(
         String title,
         String description,
         String language,
-        Integer durationSeconds) {
+        Integer durationSeconds,
+        Difficulty difficulty,
+        Objective objective,
+        boolean active) {
 
     static ChallengeResponse from(Challenge challenge) {
         return new ChallengeResponse(
@@ -16,6 +19,9 @@ public record ChallengeResponse(
                 challenge.getTitle(),
                 challenge.getDescription(),
                 challenge.getLanguage(),
-                challenge.getDurationSeconds());
+                challenge.getDurationSeconds(),
+                challenge.getDifficulty(),
+                challenge.getObjective(),
+                challenge.isActive());
     }
 }

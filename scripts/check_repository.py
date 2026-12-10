@@ -14,6 +14,9 @@ MOJIBAKE = re.compile(
 
 repo = Path(__file__).resolve().parents[1]
 required = [
+    'docs/workflow/DEFINITION_OF_DONE.md',
+    '.github/CODEOWNERS',
+    'docs/sprint-3/README.md',
     'README.md', 'CONTRIBUTING.md', 'AGENTS.md',
     '.editorconfig', '.gitignore',
     '.github/pull_request_template.md',

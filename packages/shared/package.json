@@ -1,0 +1,27 @@
+{
+  "name": "@skillcheck/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rank": "./src/rank/rankMapper.ts",
+    "./tips": "./src/tips/tips.ts",
+    "./i18n/es.json": "./src/i18n/es.json",
+    "./i18n/en.json": "./src/i18n/en.json"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "eslint": "10.16.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.3.7",
+    "vitest": "5.1.2"
+  }
+}

@@ -24,7 +24,9 @@ else
   echo "SKIPPED: web ingress (shared React module missing)"
 fi
 
-test "$(database 'SELECT count(*) FROM challenges')" = 3
+# The seeded Spanish catalog keeps exactly three rows; Sprint 3 adds English rows through V3,
+# so the contract is three *active Spanish* challenges, not three total rows.
+test "$(database "SELECT count(*) FROM challenges WHERE active AND language = 'ES'")" = 3
 test "$(database "SELECT count(*) FROM flyway_schema_history WHERE success AND version IN ('1', '2')")" = 2
 database 'CREATE TABLE skillcheck_ci_persistence (marker integer PRIMARY KEY); INSERT INTO skillcheck_ci_persistence VALUES (90);'
 docker compose up -d --no-deps --force-recreate "$POSTGRES_SERVICE"

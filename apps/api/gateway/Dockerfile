@@ -8,6 +8,8 @@ COPY gateway/src ./gateway/src
 RUN mvn -B -ntp -pl gateway -am package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
+# Refresh Alpine packages shipped by the base tag (see core/Dockerfile).
+RUN apk upgrade --no-cache
 WORKDIR /app
 RUN addgroup -S skillcheck && adduser -S -G skillcheck -H -s /sbin/nologin skillcheck
 COPY --from=build --chown=skillcheck:skillcheck /workspace/gateway/target/skillcheck-gateway.jar /app/app.jar

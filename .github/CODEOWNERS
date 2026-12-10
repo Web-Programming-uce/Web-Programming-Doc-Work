@@ -1,0 +1,52 @@
+# José Cuadro · automatic review
+/apps/api/core/ @Jose5273
+
+# Jordan Sánchez · front-end review
+/apps/web/ @Jordanjisv
+/docs/frontend/forms-rhf-vs-formik.md @Jordanjisv
+
+# Jostin Lemache · automatic review
+/apps/api/gateway/ @DavidJostin
+/apps/api/core/Dockerfile @DavidJostin
+/infra/ @DavidJostin
+/apps/mobile/ @DavidJostin
+/apps/desktop/ @DavidJostin
+/docs/architecture/ @DavidJostin
+/docs/decisions/ @DavidJostin
+/tests/smoke/ @DavidJostin
+/tests/native/ @DavidJostin
+/scripts/check_native_permissions.py @DavidJostin
+
+# Denis Bermeo · automatic review
+/tests/package.json @JokayP
+/tests/README.md @JokayP
+/tests/e2e/ @JokayP
+/tests/load/ @JokayP
+/.github/workflows/e2e.yml @JokayP
+/.github/workflows/load.yml @JokayP
+/.github/workflows/security.yml @JokayP
+/.github/workflows/commitlint.yml @JokayP
+/.github/CODEOWNERS @JokayP
+/.github/ISSUE_TEMPLATE/ @JokayP
+/.github/pull_request_template.md @JokayP
+/docs/workflow/ @JokayP
+/docs/security/ @JokayP
+/docs/sprint-3/ @JokayP
+/docs/sprint-2/product-acceptance.md @JokayP
+/infra/bi/ @JokayP
+/infra/compose.bi.yaml @JokayP
+/scripts/bi-sandbox.sh @JokayP
+/scripts/check_repository.py @JokayP
+/commitlint.config.cjs @JokayP
+
+# Darwin Toapanta · automatic review
+/packages/ui/ @ByDarwinT
+/packages/shared/ @ByDarwinT
+/apps/ui-labs/ @ByDarwinT
+/pnpm-workspace.yaml @ByDarwinT
+/docs/product/ @ByDarwinT
+/docs/requirements/ @ByDarwinT
+/docs/frontend/ui-kits-comparison.md @ByDarwinT
+
+# Jostin Lemache (overrides the Sprint 3 directory rule)
+/docs/sprint-3/native-mic-test.md @DavidJostin

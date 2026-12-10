@@ -1,0 +1,25 @@
+# Accepted risks for the container image gate (WP-113).
+#
+# Only advisories without a fixed release on the line the project builds with may
+# be listed here. Each entry needs a statement and an expiry date: once the date
+# passes, Trivy reports the finding again and the job fails, forcing a review.
+# The rationale and the approver are recorded in docs/security/dependency-review.md.
+vulnerabilities:
+  - id: CVE-2026-47890
+    statement: >-
+      Spring Framework 6.2.19 has no patched release on the 6.2 line managed by
+      Spring Boot 3.5. The fix ships in 7.0.9 (Spring Boot 4.x). Neither the core
+      API nor the gateway renders SSE fragments.
+    expired_at: 2027-03-31
+  - id: CVE-2026-47884
+    statement: >-
+      Spring Framework 6.2.19 has no patched release on the 6.2 line managed by
+      Spring Boot 3.5. The fix ships in 7.0.9 (Spring Boot 4.x). The application
+      defines no XsltView resolvers.
+    expired_at: 2027-03-31
+  - id: CVE-2026-47892
+    statement: >-
+      Spring Framework 6.2.19 has no patched release on the 6.2 line managed by
+      Spring Boot 3.5. The fix ships in 7.0.9 (Spring Boot 4.x). The gateway does
+      not expose the affected header handling path.
+    expired_at: 2027-03-31

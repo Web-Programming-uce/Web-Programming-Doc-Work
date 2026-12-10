@@ -15,6 +15,12 @@
 
 ## Verification
 
+- [ ] Conventional Commits title passes the PR title check.
+- [ ] Security impact reviewed and described below.
+- [ ] OpenAPI/contract updated, or explain why the interface is unchanged.
+- [ ] E2E evidence linked, or explain applicability.
+- [ ] Load evidence linked, or explain applicability.
+
 - [ ] Repository checks (`python3 scripts/check_repository.py` or `pnpm check`)
 - [ ] Frontend build/typecheck/lint/tests (if applicable) — evidence:
 - [ ] Java 21/Maven build/tests (if applicable) — evidence:

@@ -1,0 +1,117 @@
+:root {
+  /* Brand palette */
+  --sc-brand-primary: #5034b5;
+  --sc-brand-secondary: #8065dc;
+  --sc-brand-lavender: #e8ddfb;
+  --sc-brand-background: #f3ecff;
+  --sc-brand-text: #21165a;
+  --sc-brand-success: #21866b;
+  --sc-brand-accent: #f2995b;
+
+  /* Surfaces and text */
+  color-scheme: light;
+  --sc-color-background: var(--sc-brand-background);
+  --sc-color-surface: #ffffff;
+  --sc-color-surface-raised: var(--sc-brand-lavender);
+  --sc-color-text: var(--sc-brand-text);
+  --sc-color-text-muted: #544775;
+  --sc-color-divider: #c8b9e5;
+  --sc-color-control-border: #79659f;
+
+  /* Interactive and feedback roles */
+  --sc-color-primary: var(--sc-brand-primary);
+  --sc-color-on-primary: #ffffff;
+  --sc-color-primary-hover: #3f278f;
+  --sc-color-primary-active: #352078;
+  --sc-color-secondary: var(--sc-brand-secondary);
+  --sc-color-link: var(--sc-color-primary);
+  --sc-color-focus: var(--sc-color-primary);
+  --sc-color-success: var(--sc-brand-success);
+  --sc-color-success-text: #176b55;
+  --sc-color-accent: var(--sc-brand-accent);
+  --sc-color-on-accent: var(--sc-brand-text);
+  --sc-color-accent-text: #87502b;
+  --sc-color-danger: #a0243b;
+  --sc-color-danger-hover: #861e32;
+  --sc-color-danger-active: #681627;
+  --sc-color-on-danger: var(--sc-color-on-primary);
+  --sc-color-danger-text: var(--sc-color-danger);
+  --sc-color-disabled: #e4d9f5;
+  --sc-color-on-disabled: #544775;
+
+  /* Rank badge fills and their foregrounds */
+  --sc-color-rank-iron: #6b7280;
+  --sc-color-rank-bronze: #b87333;
+  --sc-color-rank-silver: #a8b2c1;
+  --sc-color-rank-gold: #e5b53b;
+  --sc-color-rank-platinum: #5fc9c0;
+  --sc-color-rank-diamond: #6c8cff;
+  --sc-color-on-rank: #17112e;
+  --sc-color-on-rank-iron: #ffffff;
+
+  /* Typography */
+  --sc-font-sans: "Poppins", system-ui, sans-serif;
+  --sc-font-weight-regular: 400;
+  --sc-font-weight-semibold: 600;
+  --sc-font-weight-bold: 700;
+  --sc-font-size-sm: 0.875rem;
+  --sc-font-size-base: 1rem;
+  --sc-font-size-lg: 1.125rem;
+  --sc-font-size-xl: 1.5rem;
+  --sc-leading-body: 1.5;
+  --sc-leading-heading: 1.25;
+
+  /* Spacing and shape */
+  --sc-space-xs: 0.25rem;
+  --sc-space-sm: 0.5rem;
+  --sc-space-md: 1rem;
+  --sc-space-lg: 1.5rem;
+  --sc-space-xl: 2rem;
+  --sc-border-width: 1px;
+  --sc-radius-sm: 0.375rem;
+  --sc-radius-md: 0.625rem;
+  --sc-radius-lg: 1rem;
+  --sc-radius-pill: 999px;
+  --sc-shadow-sm: 0 1px 3px rgb(33 22 90 / 14%);
+  --sc-shadow-md: 0 6px 20px rgb(33 22 90 / 18%);
+
+  /* Accessibility and motion */
+  --sc-focus-width: 2px;
+  --sc-focus-offset: 2px;
+  --sc-min-target-size: 2.75rem;
+  --sc-motion-fast: 120ms;
+  --sc-motion-standard: 200ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sc-color-background: #17112e;
+  --sc-color-surface: #21183c;
+  --sc-color-surface-raised: #302353;
+  --sc-color-text: var(--sc-brand-background);
+  --sc-color-text-muted: #cfc1ea;
+  --sc-color-divider: #51436e;
+  --sc-color-control-border: #9d8abf;
+  --sc-color-primary: #beaeff;
+  --sc-color-on-primary: var(--sc-brand-text);
+  --sc-color-primary-hover: #d3c6ff;
+  --sc-color-primary-active: #ac95ff;
+  --sc-color-secondary: #a089f0;
+  --sc-color-success: #74e2bf;
+  --sc-color-success-text: var(--sc-color-success);
+  --sc-color-accent-text: var(--sc-color-accent);
+  --sc-color-danger: #fca5ae;
+  --sc-color-danger-hover: #ffc0c6;
+  --sc-color-danger-active: #fa8797;
+  --sc-color-disabled: #362a52;
+  --sc-color-on-disabled: #cfc1ea;
+  --sc-shadow-sm: 0 1px 3px rgb(0 0 0 / 35%);
+  --sc-shadow-md: 0 6px 20px rgb(0 0 0 / 48%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sc-motion-fast: 0ms;
+    --sc-motion-standard: 0ms;
+  }
+}

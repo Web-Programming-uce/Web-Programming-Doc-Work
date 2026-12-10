@@ -1,0 +1,45 @@
+{
+  "description": "Temporary accepted risks for the OSV gate. Records expire automatically; see docs/security/dependency-review.md.",
+  "exceptions": [
+    {
+      "id": "GHSA-j9f9-w8pj-32f8",
+      "aliases": ["CVE-2026-47890"],
+      "package": "org.springframework:spring-webmvc",
+      "reason": "No fix exists on the Spring Framework 6.2 line managed by Spring Boot 3.5; the patched release is 7.0.9 (Spring Boot 4.x). The core API renders JSON only and does not use SSE fragment streaming.",
+      "owner": "Jose Cuadro",
+      "approved_by": "Jose Cuadro (Scrum Master)",
+      "issue": "WP-113",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-j9f9-w8pj-32f8",
+      "aliases": ["CVE-2026-47890"],
+      "package": "org.springframework:spring-webflux",
+      "reason": "No fix exists on the Spring Framework 6.2 line managed by Spring Boot 3.5; the patched release is 7.0.9 (Spring Boot 4.x). The gateway proxies REST routes and does not render SSE fragments.",
+      "owner": "Jose Cuadro",
+      "approved_by": "Jose Cuadro (Scrum Master)",
+      "issue": "WP-113",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-pc63-qcmh-9cmg",
+      "aliases": ["CVE-2026-47884"],
+      "package": "org.springframework:spring-webmvc",
+      "reason": "No fix exists on the Spring Framework 6.2 line managed by Spring Boot 3.5; the patched release is 7.0.9 (Spring Boot 4.x). The application defines no XsltView resolvers.",
+      "owner": "Jose Cuadro",
+      "approved_by": "Jose Cuadro (Scrum Master)",
+      "issue": "WP-113",
+      "expires": "2027-03-31"
+    },
+    {
+      "id": "GHSA-9qf2-26p9-2q2q",
+      "aliases": ["CVE-2026-47892"],
+      "package": "org.springframework:spring-webflux",
+      "reason": "No fix exists on the Spring Framework 6.2 line managed by Spring Boot 3.5; the patched release is 7.0.9 (Spring Boot 4.x). The gateway does not expose the affected header handling path.",
+      "owner": "Jose Cuadro",
+      "approved_by": "Jose Cuadro (Scrum Master)",
+      "issue": "WP-113",
+      "expires": "2027-03-31"
+    }
+  ]
+}

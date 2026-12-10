@@ -22,8 +22,10 @@ class GatewayCorsConfiguration {
 
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(origins);
-        cors.setAllowedMethods(List.of("GET", "HEAD", "OPTIONS"));
-        cors.setAllowedHeaders(List.of("Accept", "Content-Type"));
+        cors.setAllowedMethods(List.of("GET", "HEAD", "OPTIONS", "POST", "PUT", "DELETE"));
+        cors.setAllowedHeaders(List.of("Accept", "Content-Type", "Authorization", "Idempotency-Key"));
+        cors.setExposedHeaders(List.of(RequestIdFilter.HEADER, "Location"));
+        // Bearer tokens travel in the Authorization header; cookies are never accepted.
         cors.setAllowCredentials(false);
         cors.setMaxAge(600L);
 

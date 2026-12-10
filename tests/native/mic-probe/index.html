@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SkillCheck microphone probe</title>
+    <link rel="stylesheet" href="probe.css" />
+    <!-- No inline script: the Tauri and web CSP only allow script-src 'self'. -->
+    <script src="probe.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Microphone probe</h1>
+      <p class="hint">
+        Test page for WP-107. It records 3 seconds locally and plays them back. Nothing is uploaded.
+      </p>
+
+      <section aria-labelledby="environment-title">
+        <h2 id="environment-title">Environment</h2>
+        <dl>
+          <dt>Secure context</dt>
+          <dd id="secure-context">checking…</dd>
+          <dt>Origin</dt>
+          <dd id="origin">checking…</dd>
+          <dt>Microphone permission</dt>
+          <dd id="permission-state">checking…</dd>
+          <dt>MediaRecorder</dt>
+          <dd id="recorder-support">checking…</dd>
+        </dl>
+      </section>
+
+      <section aria-labelledby="record-title">
+        <h2 id="record-title">Record</h2>
+        <div class="actions">
+          <button type="button" id="record-button">Request microphone and record 3 seconds</button>
+          <button type="button" id="refresh-button" class="secondary">Refresh permission state</button>
+        </div>
+        <p id="status" class="status" role="status" aria-live="polite">Ready.</p>
+        <p id="error" class="error" role="alert" hidden></p>
+        <label for="playback" class="playback-label">Playback</label>
+        <audio id="playback" controls aria-describedby="playback-info"></audio>
+        <p id="playback-info" class="hint">No recording yet.</p>
+      </section>
+
+      <section aria-labelledby="log-title">
+        <h2 id="log-title">Event log</h2>
+        <ol id="log" class="log"></ol>
+      </section>
+    </main>
+  </body>
+</html>

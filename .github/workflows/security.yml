@@ -1,0 +1,153 @@
+name: Security
+on:
+  pull_request:
+    branches: [develop, qa, main]
+  push:
+    branches: [qa, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  SECURITY_FAIL_ON: ${{ vars.SECURITY_FAIL_ON || 'HIGH' }}
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Scan Git history
+        run: |
+          docker run --rm -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            -v "$PWD:/repo:ro" -w /repo zricethezav/gitleaks:v8.30.1 git --redact --no-banner .
+  dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: apps/api/**/pom.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - name: Collect pnpm audit report
+        run: |
+          mkdir -p security-results
+          status=0
+          pnpm audit --audit-level=high --json > security-results/pnpm-audit.json || status=$?
+          jq -e 'type == "object" and (has("error") | not) and (has("metadata") or has("advisories"))' security-results/pnpm-audit.json >/dev/null
+          test "$status" -le 1
+      - name: Evaluate OSV findings
+        run: |
+          mkdir -p security-results
+          status=0
+          for attempt in 1 2 3; do
+            mvn -B -ntp -f apps/api/pom.xml org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json \
+              > security-results/maven-bom.log 2>&1 || status=$?
+            cat security-results/maven-bom.log
+            if (( status == 0)); then break; fi
+            if (( attempt == 3 )) || ! grep -Eiq 'status code: (429|502|503|504)|Too Many Requests|Service Unavailable|Bad Gateway|Gateway Timeout' security-results/maven-bom.log; then
+              exit "$status"
+            fi
+            wait_seconds=$((attempt * 15))
+            echo "Temporary Maven repository failure (attempt $attempt). Retrying in $wait_seconds seconds."
+            sleep "$wait_seconds"
+            status=0
+          done
+          cp apps/api/target/bom.json security-results/maven.cdx.json
+          # Extract the application document for scanners that read only the first pnpm YAML document.
+          awk '/^---[[:space:]]*$/ { doc++; next } doc >= 2 {print}' pnpm-lock.yaml > security-results/pnpm-lock.yaml
+          if ! test -s security-results/pnpm-lock.yaml; then cp pnpm-lock.yaml security-results/pnpm-lock.yaml; fi
+          status=0
+          # The aggregate CycloneDX BOM is the resolved inventory: it already
+          # applies the version overrides declared in apps/api/pom.xml. Scanning
+          # the raw POMs makes OSV re-resolve the Spring Boot parent BOM and
+          # report patch levels the build no longer produces.
+          docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/google/osv-scanner:v2.7.1 \
+            scan source --format json -L security-results/pnpm-lock.yaml \
+            -L security-results/maven.cdx.json > security-results/osv.json || status=$?
+          case "$status" in 0|1) ;; *) exit "$status";; esac
+          python3 docs/security/check-osv.py security-results/osv.json "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-reports
+          path: security-results/*.json
+  containers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [core, gateway, web]
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and scan local image
+        run: |
+          case "${SECURITY_FAIL_ON:-HIGH}" in
+            HIGH) levels=HIGH,CRITICAL ;;
+            CRITICAL) levels=CRITICAL ;;
+            *) echo "SECURITY_FAIL_ON must be HIGH or CRITICAL" >&2; exit 2 ;;
+          esac
+          case "$IMAGE" in
+            core|gateway) docker build -f "apps/api/$IMAGE/Dockerfile" -t "skillcheck-$IMAGE:ci" apps/api ;;
+            web) docker build -f apps/web/Dockerfile -t skillcheck-web:ci . ;;
+            *) exit 2 ;;
+          esac
+          docker save "skillcheck-$IMAGE:ci" -o "$RUNNER_TEMP/$IMAGE.tar"
+          # Accepted risks with an expiry date live in docs/security/trivy-ignore.yaml.
+          docker run --rm \
+            -v "$RUNNER_TEMP/$IMAGE.tar:/image.tar:ro" \
+            -v "$PWD/docs/security/trivy-ignore.yaml:/policy/trivy-ignore.yaml:ro" \
+            aquasec/trivy:0.77.0 \
+            image --input /image.tar --scanners vuln --severity "$levels" --exit-code 1 \
+            --ignorefile /policy/trivy-ignore.yaml
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: apps/api/**/pom.xml
+      - name: Generate CycloneDX inventories
+        run: |
+          mkdir -p security-results
+          status=0
+          for attempt in 1 2 3; do
+            mvn -B -ntp -f apps/api/pom.xml org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json \
+              > security-results/maven-bom.log 2>&1 || status=$?
+            cat security-results/maven-bom.log
+            if (( status == 0)); then break; fi
+            if (( attempt == 3 )) || ! grep -Eiq 'status code: (429|502|503|504)|Too Many Requests|Service Unavailable|Bad Gateway|Gateway Timeout' security-results/maven-bom.log; then
+              exit "$status"
+            fi
+            wait_seconds=$((attempt * 15))
+            echo "Temporary Maven repository failure (attempt $attempt). Retrying in $wait_seconds seconds."
+            sleep "$wait_seconds"
+            status=0
+          done
+          cp apps/api/target/bom.json security-results/maven.cdx.json
+          docker run --rm -v "$PWD:/repo:ro" anchore/syft:v1.57.2 scan file:/repo/pnpm-lock.yaml \
+            -o cyclonedx-json > security-results/pnpm.cdx.json
+          jq -e 'any(.components[]; .name == "react")' security-results/pnpm.cdx.json >/dev/null
+          jq -e 'any(.components[]; .name == "spring-core")' security-results/maven.cdx.json >/dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cyclone-dx
+          path: security-results/*.cdx.json
+          if-no-files-found: error

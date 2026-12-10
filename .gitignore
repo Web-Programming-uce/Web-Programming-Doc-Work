@@ -52,3 +52,4 @@ Thumbs.db
 # Build bundles
 *.log
 *.tmp
+tests/load/results/

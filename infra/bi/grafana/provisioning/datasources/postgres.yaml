@@ -1,0 +1,13 @@
+apiVersion: 1
+datasources:
+  - name: SkillCheck BI
+    uid: skillcheck-pg
+    type: postgres
+    url: $BI_DB_ADDRESS
+    user: bi_reader
+    jsonData:
+      database: $BI_DATABASE
+      sslmode: $BI_SSLMODE
+      postgresVersion: 1600
+    secureJsonData:
+      password: $BI_READER_PASSWORD

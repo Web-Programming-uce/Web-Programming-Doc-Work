@@ -3,6 +3,41 @@ apply plugin: 'com.android.application'
 def emulatorHttp = providers.gradleProperty('skillcheckEmulatorHttp')
     .map { it == 'true' }.orElse(false).get()
 
+def deployment = providers.environmentVariable('VITE_DEPLOYMENT_ENV').orNull ?: 'development'
+def authMode = providers.environmentVariable('VITE_AUTH_MODE').orNull ?: 'disabled'
+if (!(deployment in ['development', 'test', 'qa', 'production']) || !(authMode in ['disabled', 'oidc'])) {
+    throw new GradleException('Invalid Android OAuth deployment environment or authentication mode.')
+}
+if ((deployment in ['qa', 'production']) && authMode != 'oidc') {
+    throw new GradleException('Android QA and production builds require VITE_AUTH_MODE=oidc.')
+}
+
+if (emulatorHttp && deployment != 'development') {
+    throw new GradleException('The emulator HTTP debug exception is only available in development.')
+}
+
+def oidcIssuer = ''
+def oidcClientId = ''
+if (authMode == 'oidc') {
+    oidcIssuer = providers.environmentVariable('VITE_OIDC_AUTHORITY').orElse('').get()
+    oidcClientId = providers.environmentVariable('VITE_OIDC_CLIENT_ID').orElse('').get()
+    java.net.URI issuer
+    try {
+        issuer = new java.net.URI(oidcIssuer)
+    } catch (java.net.URISyntaxException ignored) {
+        throw new GradleException('VITE_OIDC_AUTHORITY must be an exact HTTPS Keycloak realm issuer.')
+    }
+    if (issuer.scheme != 'https' || issuer.host == null || issuer.rawUserInfo != null ||
+        issuer.rawQuery != null || issuer.rawFragment != null || issuer.port == 0 || issuer.port > 65535 ||
+        issuer.rawPath != issuer.normalize().rawPath ||
+        !(issuer.rawPath ==~ /(?:\/[A-Za-z0-9._-]+)*\/realms\/[A-Za-z0-9._-]+/)) {
+        throw new GradleException('VITE_OIDC_AUTHORITY must be an exact HTTPS Keycloak realm issuer.')
+    }
+    if (!(oidcClientId ==~ /[!-~]+/)) {
+        throw new GradleException('VITE_OIDC_CLIENT_ID must be a nonempty public client ID without whitespace.')
+    }
+}
+
 android {
     namespace = "edu.uce.skillcheck.mobile"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,6 +51,8 @@ android {
     defaultConfig {
         manifestPlaceholders.skillcheckNetworkSecurity = "@xml/network_security_config"
         buildConfigField "boolean", "SKILLCHECK_EMULATOR_HTTP", "false"
+        buildConfigField "String", "SKILLCHECK_OIDC_ISSUER", groovy.json.JsonOutput.toJson(oidcIssuer)
+        buildConfigField "String", "SKILLCHECK_OIDC_CLIENT_ID", groovy.json.JsonOutput.toJson(oidcClientId)
         applicationId "edu.uce.skillcheck.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion

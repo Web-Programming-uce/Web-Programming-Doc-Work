@@ -3,5 +3,22 @@ packages:
   - "apps/site"
   - "apps/mobile"
   - "apps/desktop"
+  - "apps/ui-labs"
   - "packages/*"
   - "tests"
+
+# pnpm 12 applies a minimum release age to newly resolved versions. tar 8.1.7 is
+# the 8.x patch that carries the advisory fixes, so allow it explicitly.
+minimumReleaseAgeExclude:
+  - tar@8.1.7
+
+# Development tooling fixes (WP-113). These packages reach the graph only through
+# eslint (@eslint/*) and @capacitor/cli; neither ships to a runtime image.
+# cross-spawn <7.1.0 is a Windows command-injection (GHSA-ghv9-86vm-4v8m) and
+# tar 7.x carries 21 advisories fixed only in 8.x. Revisit once eslint and
+# @capacitor/cli raise their own ranges. zod is a web runtime dependency pulled
+# by a transitive package; 4.6.6 patches the memory-exhaustion advisory.
+overrides:
+  cross-spawn: ^7.1.2
+  tar: ^8.1.7
+  zod: ^4.6.6
