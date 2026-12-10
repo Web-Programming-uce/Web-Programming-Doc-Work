@@ -17,6 +17,10 @@ RUN mvn -B -q -pl core -am package -DskipTests
 
 # ---- Runtime stage: JRE 21 only ----
 FROM eclipse-temurin:21-jre-alpine
+# The published tag lags behind the Alpine security repository. Upgrade the OS
+# packages so image scans do not fail on already-fixed CVEs (busybox, openssl,
+# sqlite). Revisit once the base image ships the patched packages.
+RUN apk upgrade --no-cache
 WORKDIR /app
 
 RUN addgroup -S skillcheck && adduser -S -G skillcheck -H -s /sbin/nologin skillcheck
