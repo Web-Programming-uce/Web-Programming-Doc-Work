@@ -25,6 +25,22 @@ Configure realm roles `USER` and `ADMIN`. Follow the standard-user policy for ap
 
 Use separate IDs for Web, Android and Windows. Native logout uses provider confirmation with the public client ID. Validate loopback redirect matching on the authorized Keycloak version. Keep browser-facing endpoints on the issuer origin permitted by the Web CSP. Discovery confirms endpoints. Verify roles, per-client PKCE enforcement and the API audience with an authorized login. [Sprint 3 QA integration](../../docs/workflow/SPRINT3_QA_INTEGRATION.md)
 
+## Exercise the DEV stack locally
+
+Use the ignored DEV environment file described in the [identity overlay README](README.md). Run these commands from the repository root on a host with a working Linux Docker engine and Docker Compose:
+
+```sh
+docker info --format '{{.OSType}}/{{.Architecture}}'
+docker compose --env-file infra/.env -p skillcheck-identity-local \
+  -f infra/compose.yaml -f infra/compose.identity.yaml config --quiet
+docker compose --env-file infra/.env -p skillcheck-identity-local \
+  -f infra/compose.yaml -f infra/compose.identity.yaml up --build --wait
+docker compose --env-file infra/.env -p skillcheck-identity-local \
+  -f infra/compose.yaml -f infra/compose.identity.yaml ps
+```
+
+Check the DEV loopback binding, the catalog through Web, the two instance IDs and the health of the backing databases. Sign in with the disposable realm identities, check that `GET /api/v1/me` is unauthorized without a token, and confirm that a USER receives 403 and an ADMIN receives 200 from `GET /api/v1/admin/dashboard/summary`. Use an authorized HTTPS realm for physical native callback acceptance.
+
 ## Validate before promotion
 
 Set `QA_INGRESS_URL`, `QA_OIDC_AUTHORITY`, `QA_OIDC_CLIENT_ID`, `QA_ANDROID_OIDC_CLIENT_ID` and `QA_WINDOWS_OIDC_CLIENT_ID` in repository variables so branch CI can read them. Set `QA_EC2_PLATFORM` from the actual host architecture and use the authorized `DOCKERHUB_NAMESPACE`. Configure `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` as protected secrets. Keep environment-level publication settings consistent with the issuer and Web client validated by branch CI.
@@ -48,4 +64,19 @@ curl -fsS --proto '=https' "$jwks" |
 
 Populate the private environment using [the deployment example](../deploy/.env.example). Match `KEYCLOAK_ISSUER_URI` exactly to the Web image issuer. Set `KEYCLOAK_JWK_SET_URI` to the HTTPS endpoint from discovery and `KEYCLOAK_AUDIENCE` to the mapped value, normally `skillcheck-api`. Both Core replicas need working DNS, egress and TLS trust for JWKS. Use the issuer origin for `SKILLCHECK_CSP_OIDC_ORIGIN`, the app ingress host and optional port for `SKILLCHECK_PUBLIC_HOST`, and the exact Web, Android and Windows origins for `GATEWAY_ALLOWED_ORIGINS`.
 
-Validate Compose with quiet output so credentials stay out of logs. Use only the three digest references from the reviewed QA manifest. Confirm authenticated `GET /api/v1/me` reaches both replicas, verify that a USER is denied administration and complete Web login/logout plus the two packaged native OAuth flows using the authorized realm. [Registry deployment](../README.md) · [Image publication workflow](../../.github/workflows/publish-images.yml)
+Match the EC2 architecture to the manifest platform. Use `linux/amd64` for `x86_64` or `linux/arm64` for `aarch64`. Set `EXPECTED_QA_SHA` to the approved candidate SHA, `QA_EC2_PLATFORM` to the verified platform and `QA_COMPOSE_PROJECT` to the agreed Compose project name. The project name must match the existing QA stack when reusing persisted volumes. Set `QA_MANIFEST` to the path of `deployment-manifest.json` from the `qa-deployment-manifest` artifact. From the repository root, validate the manifest and the resolved configuration:
+
+```sh
+set -eu
+: "${EXPECTED_QA_SHA:?Set the approved full SHA}"
+: "${QA_EC2_PLATFORM:?Set the verified EC2 platform}"
+: "${QA_COMPOSE_PROJECT:?Set the QA Compose project name}"
+: "${QA_MANIFEST:?Set the manifest artifact file path}"
+jq -e --arg sha "$EXPECTED_QA_SHA" '.commit == $sha' "$QA_MANIFEST" >/dev/null
+python3 infra/deploy/manifest_env.py "$QA_MANIFEST" \
+  --platform "$QA_EC2_PLATFORM" > infra/deploy/.env.qa.images
+docker compose --env-file infra/deploy/.env.qa --env-file infra/deploy/.env.qa.images \
+  -p "$QA_COMPOSE_PROJECT" -f infra/compose.yaml -f infra/compose.registry.yaml config --quiet
+```
+
+Before acceptance, verify the three image digests, TLS and service health on the exact candidate. Confirm authenticated `GET /api/v1/me` through the ingress and both replicas through `GET /api/v1/instance`. Check 401 without a token, 403 for USER and 200 for ADMIN on the administration endpoint. Complete Web login/logout and both packaged native OAuth flows with the authorized realm. [Registry deployment](../README.md) · [Image publication workflow](../../.github/workflows/publish-images.yml)
