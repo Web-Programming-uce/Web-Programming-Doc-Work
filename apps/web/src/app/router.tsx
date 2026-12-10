@@ -3,6 +3,7 @@ import { createHashRouter } from "react-router-dom";
 import { Layout } from "../shared/components/Layout";
 import { NotFound } from "../shared/components/NotFound";
 import { CatalogPage } from "../features/challenges/CatalogPage";
+import { RecordingPage } from "../features/recording/RecordingPage";
 import { ErrorFallback } from "../shared/components/ErrorBoundary";
 
 function PlaceholderPage({ title }: { title: string }) {
@@ -31,7 +32,7 @@ export const router = createHashRouter([
       },
       {
         path: "retos/:challengeId/grabar",
-        element: <PlaceholderPage title="Grabación" />,
+        element: <RecordingPage />,
       },
       {
         path: "intentos/:attemptId",

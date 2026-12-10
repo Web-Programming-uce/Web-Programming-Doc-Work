@@ -125,3 +125,24 @@ a, button { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation: none; }
 }
+
+/* Recording confirmation dialog */
+dialog.sc-ui-modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid var(--sc-color-divider);
+  border-radius: 16px;
+  background: var(--sc-color-surface);
+  color: var(--sc-color-text);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 20%);
+  overflow-y: auto;
+}
+
+dialog.sc-ui-modal::backdrop {
+  background: rgb(0 0 0 / 50%);
+  backdrop-filter: blur(2px);
+}

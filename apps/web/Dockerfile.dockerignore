@@ -18,3 +18,11 @@
 !infra/
 !infra/nginx/
 !infra/nginx/web.conf
+
+# Shared UI package required by the web application.
+!packages/
+!packages/ui/
+!packages/ui/**
+packages/ui/node_modules/
+packages/ui/dist/
+packages/ui/coverage/
