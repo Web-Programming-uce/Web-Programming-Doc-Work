@@ -44,7 +44,7 @@ services:
     # "identity" is internal; "ingress" is required for the published host port.
     networks: [identity, ingress]
     ports:
-      - "${DEV_BIND_ADDRESS:-127.0.0.1}:${KEYCLOAK_PORT:-8180}:8080"
+      - "127.0.0.1:${KEYCLOAK_PORT:-8180}:8080"
     depends_on:
       keycloak-db:
         condition: service_healthy
